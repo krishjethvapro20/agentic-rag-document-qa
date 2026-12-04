@@ -115,10 +115,10 @@ Intermediate planning, grading, and reframing tasks run on a lightweight, ultra-
 
 ## 5. Quickstart & Setup Guide (Windows PowerShell)
 
-### Step 1: Create a Fresh Virtual Environment
+### Step 1: Create a Fresh Virtual Environment (Python 3.13)
 ```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
 ### Step 2: Install Dependencies
@@ -141,7 +141,11 @@ GROQ_MAIN_MODEL=openai/gpt-oss-120b
 ```
 
 ### Step 4: Run Smoke Tests
-Verify all 4 core scenarios using the documents in `sample_docs/` (Simple Factual, Multi-Part Comparison, Follow-up Pronoun, and Unanswerable Refusal):
+Verify all 4 scenarios using the documents in `sample_docs/`:
+1. **Simple Question (Single Query Lookup)**
+2. **Multi-Part Question (Decomposition)**
+3. **Follow-Up Question with Pronoun Resolution**
+4. **Unanswerable Question (Refusal Fallback)**
 ```powershell
 python tests/test_full_flow.py
 ```

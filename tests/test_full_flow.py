@@ -1,12 +1,11 @@
 """
 Full Flow End-to-End Smoke Test
 ===============================
-Verifies the streamlined Agentic RAG pipeline:
-1. Document ingestion and verification
-2. Simple question (single-query lookup with citations)
-3. Multi-part comparative question (decomposed search)
-4. Follow-up question with pronoun resolution (memory)
-5. Unanswerable question (clean refusal fallback without hallucination)
+Verifies the streamlined Agentic RAG pipeline across 4 scenarios:
+1. Simple Question (Single Query Lookup)
+2. Multi-Part Question (Decomposition)
+3. Follow-Up Question with Pronoun Resolution
+4. Unanswerable Question (Refusal Fallback)
 """
 
 import os
