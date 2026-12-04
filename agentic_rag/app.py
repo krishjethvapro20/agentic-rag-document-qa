@@ -131,7 +131,8 @@ def format_trace_markdown(trace: Dict[str, Any]) -> str:
     orig = trace.get("original_question", "")
     standalone = trace.get("standalone_query", "")
     sub_queries = trace.get("sub_queries", [])
-    eval_score = trace.get("evaluation_score", 0.0)
+    coverage = trace.get("coverage", 0.0)
+    sq_results = trace.get("sub_query_results", [])
     retries = trace.get("retry_count", 0)
     sources = trace.get("sources_used", [])
     llm_calls = trace.get("llm_calls", 0)
@@ -152,9 +153,14 @@ def format_trace_markdown(trace: Dict[str, Any]) -> str:
             for sq in sub_queries:
                 lines.append(f"  - `{sq}`")
 
-    # Relevance Score & Retries
+    # Coverage & Retries
     retry_label = f"Yes ({retries} self-correction attempt)" if retries > 0 else "No (first pass passed)"
-    lines.append(f"- **Relevance Score:** `{eval_score:.2f}` (Threshold: `0.70`)")
+    if sq_results:
+        suff_count = sum(1 for r in sq_results if r.get("sufficient"))
+        cov_detail = f"{suff_count}/{len(sq_results)} sub-queries sufficient"
+        lines.append(f"- **Coverage:** `{coverage:.0%}` ({cov_detail})")
+    else:
+        lines.append(f"- **Coverage:** `{coverage:.0%}`")
     lines.append(f"- **Self-Correction Retry:** {retry_label}")
     lines.append(f"- **Logical LLM Calls:** `{llm_calls}`")
     lines.append(f"- **Context Sufficient:** `{not insufficient}`")
@@ -324,7 +330,7 @@ def create_demo() -> gr.Blocks:
                 # Native Gradio Accordion for trace display under the chat
                 with gr.Accordion("🔍 How I answered (Latest Query Trace & Sources)", open=False):
                     trace_display = gr.Markdown(
-                        "*(No trace yet. Ask a question to view query decomposition, relevance score, retries, and citations.)*"
+                        "*(No trace yet. Ask a question to view query decomposition, coverage, retries, and citations.)*"
                     )
 
                 with gr.Row():

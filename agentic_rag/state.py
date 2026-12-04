@@ -105,8 +105,11 @@ class AgentState(TypedDict):
     # Failed sub-queries requiring self-correction: [{"sub_query_id": str, "sub_query": str, "missing_info": str}]
     failed_sub_queries: List[Dict[str, Any]]
 
-    # Average CRAG relevance score across all sub-queries (0.0 to 1.0)
-    evaluation_score: float
+    # Explicit per-sub-query sufficiency results: [{"sub_query_id": str, "sub_query": str, "sufficient": bool, "missing_info": str}]
+    sub_query_results: List[Dict[str, Any]]
+
+    # Coverage across all sub-queries (sufficient sub-queries / total, 0.0 to 1.0)
+    coverage: float
 
     # Self-correction loop retry count (max 1 retry)
     retry_count: int

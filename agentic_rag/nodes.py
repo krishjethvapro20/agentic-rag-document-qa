@@ -17,7 +17,6 @@ from langgraph.types import Send
 
 from agentic_rag.config import (
     CHILD_TOP_K,
-    RELEVANCE_THRESHOLD,
     MAX_RETRIES,
     MAX_SUB_QUERIES,
     is_baseline_mode,
@@ -69,7 +68,8 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
             "sub_queries": [user_query],
             "retrieval_results": [],
             "failed_sub_queries": [],
-            "evaluation_score": 1.0,
+            "sub_query_results": [],
+            "coverage": 1.0,
             "retry_count": 0,
             "insufficient_context": False,
             "llm_call_count": 0,
@@ -128,7 +128,8 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         "sub_queries": sub_queries,
         "retrieval_results": [],
         "failed_sub_queries": [],
-        "evaluation_score": 0.0,
+        "sub_query_results": [],
+        "coverage": 0.0,
         "retry_count": 0,
         "insufficient_context": False,
         "llm_call_count": 0,
@@ -205,11 +206,19 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
     if is_baseline_mode():
         # Baseline mode bypasses grading entirely
         retrieval_results = state.get("retrieval_results", [])
+        baseline_sq_results = []
         for res in retrieval_results:
             for p in res.get("parents", []):
                 p["is_relevant"] = True
+            baseline_sq_results.append({
+                "sub_query_id": res.get("sub_query_id", "sq_0"),
+                "sub_query": res.get("sub_query", ""),
+                "sufficient": True,
+                "missing_info": "None",
+            })
         return {
-            "evaluation_score": 1.0,
+            "coverage": 1.0,
+            "sub_query_results": baseline_sq_results,
             "failed_sub_queries": [],
         }
 
@@ -234,13 +243,16 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
 
     active_results = list(latest_by_sq_id.values())
     if not active_results:
+        fallback_item = {
+            "sub_query_id": "sq_0",
+            "sub_query": state.get("query", ""),
+            "sufficient": False,
+            "missing_info": "No documents retrieved",
+        }
         return {
-            "evaluation_score": 0.0,
-            "failed_sub_queries": [{
-                "sub_query_id": "sq_0",
-                "sub_query": state.get("query", ""),
-                "missing_info": "No documents retrieved"
-            }],
+            "coverage": 0.0,
+            "sub_query_results": [fallback_item],
+            "failed_sub_queries": [fallback_item],
         }
 
     # Format all sub-queries and their full candidate parent chunks for a single batch call.
@@ -296,8 +308,12 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
     def _invoke_batch_grader():
         return structured_grader.invoke([HumanMessage(content=batch_grade_prompt)])
 
-    sub_query_scores: List[float] = []
-    failed_sub_queries: List[Dict[str, Any]] = []
+    # Preserve explicit per-sub-query sufficiency statuses from earlier passes (for partial reframes)
+    merged_status: Dict[str, Dict[str, Any]] = {
+        r["sub_query_id"]: dict(r)
+        for r in state.get("sub_query_results", [])
+        if isinstance(r, dict) and "sub_query_id" in r
+    }
 
     try:
         # Increment counter ONCE per logical node invocation
@@ -315,32 +331,52 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
                 rel_pids = set(grade_item.relevant_chunk_ids)
                 for p in parents:
                     p["is_relevant"] = p["parent_id"] in rel_pids
-                sub_query_scores.append(1.0)
+                merged_status[sq_id] = {
+                    "sub_query_id": sq_id,
+                    "sub_query": sq_text,
+                    "sufficient": True,
+                    "missing_info": "None",
+                }
                 logger.info(f"[grader_node] [{sq_id}] SUFFICIENT ({len(rel_pids)} relevant chunk(s))")
             else:
                 missing = grade_item.missing_info if grade_item else "No relevant information found."
                 for p in parents:
                     p["is_relevant"] = False
-                sub_query_scores.append(0.0)
-                failed_sub_queries.append({
+                merged_status[sq_id] = {
                     "sub_query_id": sq_id,
                     "sub_query": sq_text,
-                    "missing_info": missing.strip()
-                })
+                    "sufficient": False,
+                    "missing_info": missing.strip(),
+                }
                 logger.info(f"[grader_node] [{sq_id}] INSUFFICIENT: {missing}")
 
     except Exception as e:
         logger.warning(f"[grader_node] Batched grading failed: {e}. Defaulting to passing chunks.")
         for item in active_results:
+            sq_id = item.get("sub_query_id", "sq_0")
+            sq_text = item.get("sub_query", "")
             for p in item.get("parents", []):
                 p["is_relevant"] = True
-            sub_query_scores.append(1.0)
+            merged_status[sq_id] = {
+                "sub_query_id": sq_id,
+                "sub_query": sq_text,
+                "sufficient": True,
+                "missing_info": "None",
+            }
 
-    avg_score = sum(sub_query_scores) / max(len(sub_query_scores), 1)
-    logger.info(f"[grader_node] Evaluation Summary -> Score: {avg_score:.2f} | Failed: {len(failed_sub_queries)}")
+    all_sq_results = list(merged_status.values())
+    sufficient_count = sum(1 for r in all_sq_results if r.get("sufficient"))
+    total_count = max(len(all_sq_results), 1)
+    coverage = sufficient_count / total_count
+    failed_sub_queries = [r for r in all_sq_results if not r.get("sufficient")]
+
+    logger.info(
+        f"[grader_node] Coverage: {sufficient_count}/{len(all_sq_results)} ({coverage:.0%}) | Failed: {len(failed_sub_queries)}"
+    )
 
     return {
-        "evaluation_score": avg_score,
+        "coverage": coverage,
+        "sub_query_results": all_sq_results,
         "failed_sub_queries": failed_sub_queries,
     }
 
@@ -351,26 +387,32 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
 
 def router_edge(state: AgentState) -> Literal["generate", "reframe"]:
     """
-    Conditional routing based on CRAG score and retry budget:
+    Conditional routing based on explicit per-sub-query sufficiency and retry budget:
     - Baseline mode -> directly to 'generate'
-    - Score >= RELEVANCE_THRESHOLD (0.70) -> 'generate' (No refine node!)
-    - Score < RELEVANCE_THRESHOLD and retry_count < MAX_RETRIES (1) -> 'reframe'
-    - Retries exhausted -> 'generate' (insufficient context fallback)
+    - All sub-queries sufficient (failed_sub_queries empty) -> 'generate'
+    - Any sub-query insufficient and retry_count < MAX_RETRIES -> 'reframe'
+    - Retries exhausted -> 'generate' (partial answer if >=1 sufficient, else refusal)
     """
     if is_baseline_mode():
         return "generate"
 
-    score = state.get("evaluation_score", 0.0)
+    failed_sub_queries = state.get("failed_sub_queries", [])
     retry_count = state.get("retry_count", 0)
+    coverage = state.get("coverage", 0.0)
 
-    if score >= RELEVANCE_THRESHOLD:
-        logger.info(f"[router_edge] Score {score:.2f} >= {RELEVANCE_THRESHOLD} -> 'generate'")
+    if not failed_sub_queries:
+        logger.info(f"[router_edge] Coverage {coverage:.0%} (all sufficient) -> 'generate'")
         return "generate"
     elif retry_count < MAX_RETRIES:
-        logger.info(f"[router_edge] Score {score:.2f} < {RELEVANCE_THRESHOLD} (retry {retry_count}/{MAX_RETRIES}) -> 'reframe'")
+        logger.info(
+            f"[router_edge] Coverage {coverage:.0%} with {len(failed_sub_queries)} missing part(s) "
+            f"(retry {retry_count}/{MAX_RETRIES}) -> 'reframe'"
+        )
         return "reframe"
     else:
-        logger.info(f"[router_edge] Retries exhausted ({retry_count}/{MAX_RETRIES}) -> 'generate' (fallback path)")
+        logger.info(
+            f"[router_edge] Retries exhausted ({retry_count}/{MAX_RETRIES}) at coverage {coverage:.0%} -> 'generate'"
+        )
         return "generate"
 
 
@@ -467,8 +509,12 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
     query = state.get("query", "")
     summary = state.get("summary", "")
     retrieval_results = state.get("retrieval_results", [])
-    score = state.get("evaluation_score", 0.0)
+    sub_query_results = state.get("sub_query_results", [])
     baseline = is_baseline_mode()
+
+    # Determine which sub-queries are sufficient vs insufficient
+    sufficient_sq_ids = {r["sub_query_id"] for r in sub_query_results if r.get("sufficient")}
+    insufficient_items = [r for r in sub_query_results if not r.get("sufficient")]
 
     # Collect relevant parent chunks from latest attempt per sub-query
     latest_by_sq_id: Dict[str, Dict[str, Any]] = {}
@@ -480,7 +526,10 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
     relevant_parents: List[Dict[str, Any]] = []
     seen_pids = set()
 
-    for item in latest_by_sq_id.values():
+    for sq_id, item in latest_by_sq_id.items():
+        # In Agentic mode, use ONLY chunks belonging to sufficient sub-queries
+        if not baseline and sub_query_results and sq_id not in sufficient_sq_ids:
+            continue
         for p in item.get("parents", []):
             pid = p["parent_id"]
             if pid not in seen_pids:
@@ -488,9 +537,9 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
                     seen_pids.add(pid)
                     relevant_parents.append(p)
 
-    # Clean Fallback Path: Max 2 sentences, never dumps raw grader text
-    if not baseline and (score < RELEVANCE_THRESHOLD or not relevant_parents):
-        logger.info("[generate_node] Context insufficient; emitting clean fallback message.")
+    # Full Refusal Template: ONLY when NO sub-query is sufficient (or no relevant chunks found)
+    if not baseline and ((sub_query_results and not sufficient_sq_ids) or not relevant_parents):
+        logger.info("[generate_node] Zero sub-queries sufficient; emitting clean fallback message.")
         fallback_msg = (
             "I could not find enough information in the uploaded documents to answer this question. "
             "You can try rephrasing it or uploading a more relevant document."
@@ -550,6 +599,18 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         llm_tracker.increment("generate_node")
         response = _invoke_generator()
         answer_text = response.content.strip()
+        # Partial answer note when at least one sub-query is sufficient but others could not be found
+        if not baseline and insufficient_items:
+            missing_parts = "; ".join(
+                item.get("sub_query", "").strip()
+                for item in insufficient_items
+                if item.get("sub_query")
+            )
+            if missing_parts:
+                answer_text = (
+                    f"{answer_text}\n\n"
+                    f"Note: Information about {missing_parts} could not be found in the uploaded documents."
+                )
     except Exception as e:
         logger.error(f"[generate_node] Generation failed: {e}", exc_info=True)
         answer_text = "An error occurred while generating the answer. Please try again."
@@ -557,6 +618,7 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
     logger.info(f"[generate_node] Answer generated ({len(answer_text)} chars) with {len(sources_used)} source(s).")
     return {
         "messages": [AIMessage(content=answer_text)],
+        "insufficient_context": False,
         "llm_call_count": llm_tracker.get_count(),
         "sources_used": sources_used,
     }

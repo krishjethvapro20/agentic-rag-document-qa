@@ -131,7 +131,8 @@ def stream_answer(
         "original_question": question,
         "standalone_query": question,
         "sub_queries": [question],
-        "evaluation_score": 0.0,
+        "coverage": 0.0,
+        "sub_query_results": [],
         "retry_count": 0,
         "sources_used": [],
         "insufficient_context": False,
@@ -164,13 +165,18 @@ def stream_answer(
                     }
 
                 elif node_name == "grader":
-                    score = node_update.get("evaluation_score", 0.0)
-                    accumulated_trace["evaluation_score"] = score
-                    yield {"type": "status", "content": f"Checking relevance (score: {score:.2f})..."}
+                    cov = node_update.get("coverage", 0.0)
+                    sq_results = node_update.get("sub_query_results", [])
+                    accumulated_trace["coverage"] = cov
+                    accumulated_trace["sub_query_results"] = sq_results
+                    suff = sum(1 for r in sq_results if r.get("sufficient"))
+                    tot = len(sq_results)
+                    cov_label = f"{suff}/{tot}" if tot > 0 else f"{cov:.0%}"
+                    yield {"type": "status", "content": f"Checking coverage ({cov_label})..."}
                     yield {
                         "type": "trace",
                         "node": "grader",
-                        "data": {"evaluation_score": score}
+                        "data": {"coverage": cov, "sub_query_results": sq_results}
                     }
 
                 elif node_name == "reframe":
