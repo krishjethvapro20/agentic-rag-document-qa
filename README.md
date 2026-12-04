@@ -141,7 +141,7 @@ GROQ_MAIN_MODEL=openai/gpt-oss-120b
 ```
 
 ### Step 4: Run Smoke Tests
-Verify all 4 core scenarios (Simple Factual, Multi-Part Comparison, Follow-up Pronoun, and Unanswerable Refusal):
+Verify all 4 core scenarios using the documents in `sample_docs/` (Simple Factual, Multi-Part Comparison, Follow-up Pronoun, and Unanswerable Refusal):
 ```powershell
 python tests/test_full_flow.py
 ```
