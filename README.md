@@ -12,7 +12,7 @@ Unlike naive single-shot RAG pipelines that blindly retrieve text and pass it di
 |---|---|---|
 | **Hierarchical Parent-Child Chunking** | *Embedding dilution vs. context fragmentation:* Small chunks (~200 tokens) yield high similarity matches but starve the LLM of necessary context. Large chunks (~1,000 tokens) wash out specific details in average embeddings. | Splits documents into large ~1,000-token parent chunks saved in SQLite, then subdivides each into ~200-token child chunks indexed in Qdrant. Vector search matches on small children, but retrieves full parents for generation. |
 | **Query Planning & Conservative Decomposition** | Multi-part questions fail to retrieve all necessary aspects in a single vector search, and ambiguous conversational follow-ups (e.g. *"Why is it important?"*) lack necessary search entities. | A fast planner node rewrites queries using conversation history to resolve pronouns. It defaults to 1 sub-query for simple questions, only decomposing into up to 3 queries when questions are explicitly multi-part or comparative. |
-| **Map-Reduce Parallel Retrieval** | Sequential retrieval across multiple decomposed queries introduces severe latency bottlenecks. | LangGraph `Send` dispatches independent worker nodes in parallel across separate threads, aggregating results through an `operator.add` reducer into shared graph state. |
+| **Map-Reduce Parallel Retrieval** | Sequential retrieval across multiple decomposed queries introduces severe latency bottlenecks. | Dispatches parallel retrieval workers (LangGraph Send, map-reduce) across separate threads, aggregating results through a `merge_retrieval_results` reducer into shared graph state. |
 | **Batched CRAG Grading & 1-Step Self-Correction** | Standard RAG hallucinates when retrieved context is irrelevant or incomplete, and per-chunk grading loops cause severe latency. | A single batched LLM call checks sufficiency per sub-query and computes coverage (sufficient sub-queries / total). If any sub-query is missing facts, a batched reframe node rewrites failed queries (max 1 retry). Partial answers include only sufficient chunks and note missing parts. |
 | **Grounded Synthesis with Strict Citations** | LLMs hallucinate external knowledge or output ungrounded assertions when context is ambiguous. | Answer synthesis is strictly constrained to verified parent chunks with inline citations in `[filename, p.X]` format. If context is insufficient, it emits a clean refusal template without hallucinating. |
 | **Multi-Turn Context Compression** | Multi-turn chats quickly overflow context windows and trigger free-tier token rate limits. | `tiktoken` monitors total conversation tokens. When history exceeds 3,000 tokens, older messages are compressed into a 2-4 sentence summary and pruned with `RemoveMessage`. |
@@ -53,7 +53,7 @@ Unlike naive single-shot RAG pipelines that blindly retrieve text and pass it di
                      |                        |                        |
                      +------------------------+------------------------+
                                               |
-                                              v (REDUCE STEP via operator.add)
+                                              v (REDUCE STEP via merge_retrieval_results)
                                +-------------------------------+
                                |          grader_node          |
                                |  - Batched CRAG Evaluation    |
