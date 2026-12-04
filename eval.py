@@ -161,10 +161,10 @@ def setup_eval_data():
     """Indexes sample documents into the isolated data_eval directory."""
     print(f"\n[EVAL SETUP] Preparing evaluation knowledge base in '{get_data_dir()}'...")
     sample_files = [
-        BASE_DIR / "data" / "sample_docs" / "quantum_computing.pdf",
-        BASE_DIR / "data" / "sample_docs" / "machine_learning_systems.pdf",
-        BASE_DIR / "data" / "sample_docs" / "cloud_architecture.pdf",
-        BASE_DIR / "data" / "sample_docs" / "distributed_systems_engineering.pdf",
+        BASE_DIR / "sample_docs" / "quantum_computing.pdf",
+        BASE_DIR / "sample_docs" / "machine_learning_systems.pdf",
+        BASE_DIR / "sample_docs" / "cloud_architecture.pdf",
+        BASE_DIR / "sample_docs" / "distributed_systems_engineering.pdf",
     ]
     for f in sample_files:
         if f.exists():
