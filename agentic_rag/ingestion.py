@@ -42,7 +42,10 @@ def compute_doc_id(file_bytes: bytes) -> str:
 
 
 def load_document(file_path: str) -> List[Document]:
-    """Loads extractable text from a PDF or TXT file, preserving file metadata (source and page)."""
+    """
+    Loads extractable text from a PDF or TXT file, preserving file metadata (source and page).
+    For .txt files, the page value is defined as 1 (p.1).
+    """
     path = Path(file_path)
     if not path.exists():
         raise FileNotFoundError(f"Document not found at: {file_path}")

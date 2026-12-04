@@ -10,6 +10,7 @@ Implements computation nodes and conditional routing for the Agentic RAG graph:
 6. `generate_node`: Synthesizes final answer with citations directly from relevant parent chunks (Main LLM).
 """
 
+import re
 import logging
 from typing import List, Dict, Any, Literal
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
@@ -494,6 +495,45 @@ def reframe_node(state: AgentState) -> Dict[str, Any]:
     }
 
 
+def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) -> str:
+    """
+    Parses every [filename, p.X] citation in the generated answer and verifies
+    it exists in the retrieved chunks' metadata. Invalid citations are removed
+    and logged as warnings.
+    """
+    valid_sources = set()
+    for p in retrieved_parents:
+        src = str(p.get("source", "")).strip()
+        try:
+            page = int(p.get("page", 1))
+        except (TypeError, ValueError):
+            page = 1
+        if src:
+            valid_sources.add((src, page))
+
+    citation_pattern = re.compile(r"\[([^,\[\]]+?),\s*p\.?\s*(\d+)\]", re.IGNORECASE)
+
+    def _check_match(match: re.Match) -> str:
+        full_citation = match.group(0)
+        filename = match.group(1).strip()
+        try:
+            page_num = int(match.group(2))
+        except ValueError:
+            page_num = -1
+
+        if (filename, page_num) in valid_sources:
+            return full_citation
+
+        logger.warning(f"[verify_citations] Removing invalid citation not in retrieved metadata: {full_citation}")
+        return ""
+
+    cleaned = citation_pattern.sub(_check_match, answer_text)
+    # Clean up redundant spaces before punctuation and collapse multi-spaces on lines
+    cleaned = re.sub(r" +([.,;:!?])", r"\1", cleaned)
+    cleaned = re.sub(r" {2,}", " ", cleaned)
+    return cleaned.strip()
+
+
 # =====================================================================
 # 7. GENERATE NODE (Main LLM - Synthesizes Directly from Parents)
 # =====================================================================
@@ -598,7 +638,7 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         # Increment counter ONCE per logical node invocation
         llm_tracker.increment("generate_node")
         response = _invoke_generator()
-        answer_text = response.content.strip()
+        answer_text = verify_citations(response.content.strip(), relevant_parents)
         # Partial answer note when at least one sub-query is sufficient but others could not be found
         if not baseline and insufficient_items:
             missing_parts = "; ".join(

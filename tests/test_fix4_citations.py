@@ -1,0 +1,85 @@
+"""Test for Fix 4: Post-generation citation verification and .txt page metadata."""
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+from langchain_core.messages import AIMessage
+from agentic_rag.ingestion import load_document
+from agentic_rag.nodes import generate_node
+
+
+class TestCitationVerification(unittest.TestCase):
+    def setUp(self):
+        os.environ["BASELINE_MODE"] = "false"
+
+    def test_txt_file_default_page_is_1(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            txt_path = Path(tmpdir) / "sample_notes.txt"
+            txt_path.write_text("Plain text policy document.", encoding="utf-8")
+            docs = load_document(str(txt_path))
+            self.assertEqual(len(docs), 1)
+            self.assertEqual(docs[0].metadata["source"], "sample_notes.txt")
+            self.assertEqual(docs[0].metadata["page"], 1)
+
+    def test_valid_citation_kept_and_fake_citation_removed(self):
+        state = {
+            "query": "Explain Shor's algorithm and policy.",
+            "summary": "",
+            "sub_query_results": [
+                {"sub_query_id": "sq_0", "sub_query": "Explain Shor's algorithm and policy.", "sufficient": True}
+            ],
+            "retrieval_results": [
+                {
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Explain Shor's algorithm and policy.",
+                    "attempt": 0,
+                    "parents": [
+                        {
+                            "parent_id": "p1",
+                            "source": "quantum_computing.pdf",
+                            "page": 2,
+                            "text": "Shor's algorithm threatens RSA.",
+                            "is_relevant": True,
+                        },
+                        {
+                            "parent_id": "p2",
+                            "source": "notes.txt",
+                            "page": 1,
+                            "text": "Internal security note.",
+                            "is_relevant": True,
+                        },
+                    ],
+                }
+            ],
+        }
+
+        mock_llm = MagicMock()
+        mock_llm.invoke.return_value = AIMessage(
+            content=(
+                "Shor's algorithm threatens RSA [quantum_computing.pdf, p.2]. "
+                "Security notes apply [notes.txt, p.1]. "
+                "Fake claim here [hallucinated_paper.pdf, p.9]. "
+                "Wrong page claim [quantum_computing.pdf, p.99]."
+            )
+        )
+
+        with patch("agentic_rag.nodes.get_llm", return_value=mock_llm):
+            with self.assertLogs("agentic_rag.nodes", level="WARNING") as log_cm:
+                out = generate_node(state)
+
+        ans = out["messages"][0].content
+        self.assertIn("[quantum_computing.pdf, p.2]", ans)
+        self.assertIn("[notes.txt, p.1]", ans)
+        self.assertNotIn("[hallucinated_paper.pdf, p.9]", ans)
+        self.assertNotIn("[quantum_computing.pdf, p.99]", ans)
+        # Verify warning was logged for invalid citations
+        joined_logs = "\n".join(log_cm.output)
+        self.assertIn("hallucinated_paper.pdf", joined_logs)
+        self.assertIn("quantum_computing.pdf, p.99", joined_logs)
+
+
+if __name__ == "__main__":
+    unittest.main()
