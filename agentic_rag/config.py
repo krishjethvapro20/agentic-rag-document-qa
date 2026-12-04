@@ -63,7 +63,6 @@ CHILD_TOKENS: int = 200
 CHILD_OVERLAP: int = 20
 
 CHILD_TOP_K: int = 6
-RELEVANCE_THRESHOLD: float = 0.70
 MAX_RETRIES: int = 1         # One reframe attempt before graceful fallback
 MAX_SUB_QUERIES: int = 3     # Defaults to 1; max 3 for multi-part questions
 

@@ -54,7 +54,7 @@ def run_test_query(scenario_name: str, question: str, thread_id: str):
     print("\n  [FINAL ANSWER]:")
     print("  " + final_answer.replace("\n", "\n  "))
     print("-" * 75)
-    print(f"  Metrics -> Score: {last_trace.get('evaluation_score', 0.0):.2f} | "
+    print(f"  Metrics -> Coverage: {last_trace.get('coverage', 0.0):.2f} | "
           f"Retries: {last_trace.get('retry_count', 0)} | "
           f"LLM Calls: {last_trace.get('llm_calls', 0)} | "
           f"Time: {elapsed:.2f}s | "
