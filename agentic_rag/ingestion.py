@@ -1,0 +1,283 @@
+"""
+Document Ingestion & Hierarchical Chunking Module
+=================================================
+Loads documents (.pdf and .txt), executes hierarchical Parent-Child chunking,
+indexes child chunk vectors into Qdrant, and stores parent texts in SQLite.
+"""
+
+import uuid
+import hashlib
+import logging
+from pathlib import Path
+from typing import List, Dict, Any, Optional, Tuple
+
+from langchain_core.documents import Document
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from qdrant_client.http import models
+
+from agentic_rag.config import (
+    PARENT_TOKENS,
+    PARENT_OVERLAP,
+    CHILD_TOKENS,
+    CHILD_OVERLAP,
+    CHILD_TOP_K,
+    QDRANT_COLLECTION_NAME,
+    get_embeddings,
+)
+from agentic_rag.stores import (
+    get_qdrant_client,
+    init_db,
+    is_doc_indexed,
+    store_parents,
+    get_parents_by_ids,
+)
+
+logger = logging.getLogger("agentic_rag.ingestion")
+
+
+def compute_doc_id(file_bytes: bytes) -> str:
+    """Computes a deterministic SHA-256 hash of document binary content for idempotent indexing."""
+    return hashlib.sha256(file_bytes).hexdigest()
+
+
+def load_document(file_path: str) -> List[Document]:
+    """Loads extractable text from a PDF or TXT file, preserving file metadata (source and page)."""
+    path = Path(file_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Document not found at: {file_path}")
+
+    ext = path.suffix.lower()
+    source_name = path.name
+    docs: List[Document] = []
+
+    try:
+        if ext == ".pdf":
+            loader = PyPDFLoader(str(path))
+            raw_docs = loader.load()
+            for idx, doc in enumerate(raw_docs):
+                page_num = doc.metadata.get("page", idx) + 1  # 1-indexed
+                text = doc.page_content.strip()
+                if text:
+                    docs.append(Document(
+                        page_content=text,
+                        metadata={"source": source_name, "page": page_num}
+                    ))
+        elif ext == ".txt":
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                content = f.read().strip()
+            if content:
+                docs.append(Document(
+                    page_content=content,
+                    metadata={"source": source_name, "page": 1}
+                ))
+        else:
+            raise ValueError(f"Unsupported file type: '{ext}'. Supported formats are .pdf and .txt.")
+    except Exception as e:
+        logger.error(f"Error reading file '{source_name}': {e}")
+        raise
+
+    total_text = "".join(d.page_content for d in docs).strip()
+    if not total_text:
+        raise ValueError(
+            f"No extractable text found in '{source_name}'. "
+            "Please ensure the document contains digital text."
+        )
+
+    logger.info(f"Loaded {len(docs)} page(s)/section(s) from {source_name}")
+    return docs
+
+
+def chunk_document(
+    docs: List[Document],
+    doc_id: str
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """
+    Performs hierarchical Parent-Child chunking using tiktoken cl100k_base token boundaries.
+    Parents: 1,000 tokens (100 overlap). Children: 200 tokens (20 overlap).
+    """
+    parent_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+        encoding_name="cl100k_base",
+        chunk_size=PARENT_TOKENS,
+        chunk_overlap=PARENT_OVERLAP
+    )
+
+    child_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+        encoding_name="cl100k_base",
+        chunk_size=CHILD_TOKENS,
+        chunk_overlap=CHILD_OVERLAP
+    )
+
+    parents_data: List[Dict[str, Any]] = []
+    children_data: List[Dict[str, Any]] = []
+
+    for doc in docs:
+        source = doc.metadata.get("source", "unknown")
+        page = doc.metadata.get("page", 1)
+
+        # 1. Split section into Parent chunks (~1000 tokens)
+        parent_texts = parent_splitter.split_text(doc.page_content)
+
+        for p_text in parent_texts:
+            p_text_clean = p_text.strip()
+            if not p_text_clean:
+                continue
+
+            parent_id = str(uuid.uuid4())
+            parents_data.append({
+                "parent_id": parent_id,
+                "doc_id": doc_id,
+                "source": source,
+                "page": page,
+                "text": p_text_clean
+            })
+
+            # 2. Sub-split each Parent into Child chunks (~200 tokens)
+            child_texts = child_splitter.split_text(p_text_clean)
+            for c_text in child_texts:
+                c_text_clean = c_text.strip()
+                if not c_text_clean:
+                    continue
+
+                child_id = str(uuid.uuid4())
+                children_data.append({
+                    "child_id": child_id,
+                    "parent_id": parent_id,
+                    "doc_id": doc_id,
+                    "source": source,
+                    "page": page,
+                    "text": c_text_clean
+                })
+
+    logger.info(
+        f"Hierarchical chunking complete: {len(parents_data)} parents, "
+        f"{len(children_data)} children for doc_id {doc_id[:8]}..."
+    )
+    return parents_data, children_data
+
+
+def index_document(file_path: str) -> Dict[str, Any]:
+    """Ingests and indexes a single document end-to-end with SHA-256 idempotency."""
+    try:
+        init_db()
+        client = get_qdrant_client()
+
+        with open(file_path, "rb") as f:
+            file_bytes = f.read()
+
+        doc_id = compute_doc_id(file_bytes)
+
+        if is_doc_indexed(doc_id):
+            logger.info(f"Document '{file_path}' (doc_id: {doc_id[:8]}...) is already indexed. Skipping.")
+            return {
+                "status": "already_indexed",
+                "doc_id": doc_id,
+                "filename": Path(file_path).name,
+                "message": "Document is already indexed."
+            }
+
+        docs = load_document(file_path)
+        parents_data, children_data = chunk_document(docs, doc_id)
+
+        if not children_data:
+            raise ValueError(f"Document '{file_path}' produced no valid text chunks.")
+
+        # Embed child chunks locally on CPU
+        embeddings_model = get_embeddings()
+        child_texts = [c["text"] for c in children_data]
+        logger.info(f"Computing embeddings for {len(child_texts)} child chunks...")
+        vectors = embeddings_model.embed_documents(child_texts)
+
+        # Build Qdrant points
+        points = [
+            models.PointStruct(
+                id=c["child_id"],
+                vector=vector,
+                payload={
+                    "child_id": c["child_id"],
+                    "parent_id": c["parent_id"],
+                    "doc_id": c["doc_id"],
+                    "source": c["source"],
+                    "page": c["page"],
+                    "text": c["text"],
+                }
+            )
+            for c, vector in zip(children_data, vectors)
+        ]
+
+        # Batch upsert points to Qdrant
+        client.upsert(
+            collection_name=QDRANT_COLLECTION_NAME,
+            points=points,
+            wait=True
+        )
+
+        # Store complete parent chunks in SQLite
+        store_parents(parents_data)
+
+        return {
+            "status": "success",
+            "doc_id": doc_id,
+            "filename": Path(file_path).name,
+            "parents_count": len(parents_data),
+            "children_count": len(children_data)
+        }
+    except Exception as e:
+        logger.error(f"Failed to index document '{file_path}': {e}", exc_info=True)
+        raise
+
+
+def retrieve_parents(
+    query: str,
+    top_k: int = CHILD_TOP_K
+) -> List[Dict[str, Any]]:
+    """
+    Hierarchical retrieval:
+    1. Computes local query embedding.
+    2. Searches Qdrant for top_k most similar child chunks.
+    3. Gathers unique parent_ids maintaining similarity rank.
+    4. Fetches full parent chunks from SQLite.
+    """
+    try:
+        client = get_qdrant_client()
+        embeddings_model = get_embeddings()
+
+        query_vector = embeddings_model.embed_query(query)
+
+        search_result = client.query_points(
+            collection_name=QDRANT_COLLECTION_NAME,
+            query=query_vector,
+            limit=top_k,
+            with_payload=True
+        )
+
+        scored_points = search_result.points
+
+        # Collect unique parent IDs while preserving cosine similarity ranking
+        unique_parent_ids: List[str] = []
+        parent_sim: Dict[str, float] = {}
+        seen = set()
+
+        for pt in scored_points:
+            if pt.payload and "parent_id" in pt.payload:
+                pid = pt.payload["parent_id"]
+                score_val = float(pt.score) if hasattr(pt, "score") and pt.score is not None else 0.0
+                if pid not in seen:
+                    seen.add(pid)
+                    unique_parent_ids.append(pid)
+                    parent_sim[pid] = score_val
+                else:
+                    parent_sim[pid] = max(parent_sim.get(pid, 0.0), score_val)
+
+        logger.info(
+            f"Query: '{query[:40]}' | Retrieved {len(scored_points)} children -> {len(unique_parent_ids)} unique parents"
+        )
+
+        parents = get_parents_by_ids(unique_parent_ids)
+        for p in parents:
+            p["similarity_score"] = parent_sim.get(p["parent_id"], 0.0)
+            p["is_relevant"] = False  # Set by grader
+        return parents
+    except Exception as e:
+        logger.error(f"Error during hierarchical parent retrieval: {e}", exc_info=True)
+        return []

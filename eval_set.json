@@ -1,0 +1,99 @@
+[
+  {
+    "id": 1,
+    "category": "simple",
+    "question": "What is Shor's algorithm and which encryption system does it threaten?",
+    "ground_truth": "Shor's algorithm is a quantum algorithm developed by Peter Shor in 1994 that solves prime factorization in polynomial time O((log N)^3), posing a direct threat to modern RSA encryption."
+  },
+  {
+    "id": 2,
+    "category": "simple",
+    "question": "How does L2 regularization differ from L1 regularization in deep learning?",
+    "ground_truth": "L2 regularization (weight decay) penalizes large weights by adding a quadratic penalty 0.5 * lambda * ||W||^2 to the loss, whereas L1 regularization (Lasso) promotes structural sparsity by penalizing the absolute sum of weights lambda * |W|."
+  },
+  {
+    "id": 3,
+    "category": "simple",
+    "question": "What are the core components of the Kubernetes Control Plane?",
+    "ground_truth": "The Kubernetes Control Plane consists of kube-apiserver (central REST endpoint), etcd (distributed key-value store for cluster state), kube-scheduler (assigns Pods to worker nodes), and kube-controller-manager (runs core reconciliation loops)."
+  },
+  {
+    "id": 4,
+    "category": "simple",
+    "question": "What speedup does Grover's algorithm achieve for unsorted database searches?",
+    "ground_truth": "Grover's algorithm provides a quadratic speedup, finding a target in an unsorted database of size N in O(sqrt(N)) evaluations using amplitude amplification, compared to O(N) operations classically."
+  },
+  {
+    "id": 5,
+    "category": "multi-part",
+    "question": "Compare supervised learning and reinforcement learning in terms of training inputs, feedback, and objectives.",
+    "ground_truth": "Supervised learning trains on pairs of input features x and ground-truth labels y to learn a mapping f(x) minimizing an empirical loss. Reinforcement learning frames learning as a Markov Decision Process (MDP) where an agent interacts with an environment via actions, transitioning states and receiving scalar rewards to optimize cumulative discounted returns."
+  },
+  {
+    "id": 6,
+    "category": "multi-part",
+    "question": "Explain the architectural differences between Block Storage and Object Storage in cloud computing, including durability.",
+    "ground_truth": "Block Storage provides raw volumes attached directly to virtual machines delivering sub-millisecond IOPS for databases. Object Storage provides a massively scalable flat namespace addressing data by unique keys, optimized for unstructured media and data lakes, boasting 99.999999999% (11 9s) durability."
+  },
+  {
+    "id": 7,
+    "category": "multi-part",
+    "question": "How do Convolutional Neural Networks and Transformers differ in handling input dependencies and sequence modeling?",
+    "ground_truth": "CNNs introduce translation invariance through spatial parameter sharing and local receptive fields for computer vision. Transformers discard recurrence and convolution entirely in favor of multi-head scaled dot-product self-attention, achieving O(1) sequential path length across all tokens and massive parallelization."
+  },
+  {
+    "id": 8,
+    "category": "multi-part",
+    "question": "What is quantum entanglement, and how does quantum error correction protect qubits from environmental noise?",
+    "ground_truth": "Quantum entanglement is a phenomenon where the physical state of one qubit instantaneously determines the state of an entangled partner regardless of spatial separation. Quantum Error Correction uses techniques like surface codes to protect qubits from environmental noise and decoherence by encoding a single logical qubit across thousands of physical qubits."
+  },
+  {
+    "id": 9,
+    "category": "follow-up",
+    "question": "What do RPO and RTO represent in cloud disaster recovery, and what are the major recovery strategies?",
+    "ground_truth": "RPO (Recovery Point Objective) measures maximum acceptable data loss in time, while RTO (Recovery Time Objective) measures maximum allowable disruption duration. Strategies range from low-cost Backup & Restore to Pilot Light, Warm Standby, and active-active Multi-Region configurations."
+  },
+  {
+    "id": 10,
+    "category": "follow-up",
+    "question": "Why is accuracy misleading for imbalanced datasets, and how do Precision, Recall, and F1-Score evaluate performance?",
+    "ground_truth": "Accuracy is misleading because predicting only the majority class yields high numbers despite missing rare positive cases. Precision measures TP / (TP + FP), Recall measures TP / (TP + FN), and the F1-Score is the harmonic mean 2 * (Precision * Recall) / (Precision + Recall)."
+  },
+  {
+    "id": 11,
+    "category": "follow-up",
+    "question": "What is the mathematical formulation of Self-Attention in Transformers, and why does it enable parallel training?",
+    "ground_truth": "Attention is calculated as Attention(Q, K, V) = softmax((Q * K^T) / sqrt(d_k)) * V. It enables parallel training because attention weights across all tokens can be computed concurrently via matrix multiplications without sequential step-by-step recurrence."
+  },
+  {
+    "id": 12,
+    "category": "follow-up",
+    "question": "What is the difference between Infrastructure as a Service (IaaS) and Platform as a Service (PaaS)?",
+    "ground_truth": "In IaaS (e.g. AWS EC2), the provider offers raw compute, storage, and networking while the consumer manages the operating system, runtime, and patches. In PaaS (e.g. Elastic Beanstalk), the provider manages the OS, runtime, and infrastructure scaling, while the consumer only manages application code and data."
+  },
+  {
+    "id": 13,
+    "category": "unanswerable",
+    "question": "What was the closing stock price and quarterly revenue of Apple Inc. in Q3 2026?",
+    "ground_truth": "The uploaded documents do not contain any financial records, stock market information, or corporate earnings for Apple Inc."
+  },
+  {
+    "id": 14,
+    "category": "unanswerable",
+    "question": "How do you install and configure Apache HTTP Server with PHP-FPM on Ubuntu Linux?",
+    "ground_truth": "The uploaded documents do not contain system administration guides or installation tutorials for Apache HTTP server or PHP."
+  },
+  {
+    "id": 15,
+    "category": "unanswerable",
+    "question": "What tactical strategies led to Julius Caesar's military victory at the Battle of Alesia?",
+    "ground_truth": "The uploaded documents do not contain historical texts or accounts of Roman Empire battles or Julius Caesar."
+  },
+  {
+    "id": 16,
+    "category": "unanswerable",
+    "question": "How does silica content influence the viscosity of basaltic and rhyolitic volcanic magma?",
+    "ground_truth": "The uploaded documents do not contain geological, geochemical, or volcanology data."
+  }
+]
+

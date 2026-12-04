@@ -1,0 +1,218 @@
+"""
+LangGraph Assembly & Execution Pipeline
+=======================================
+Assembles the refined, high-speed StateGraph:
+- Flow: START -> summarize_check -> planner -> retrieve_worker (map) -> grader (reduce)
+        -> router -> (reframe -> retrieve_worker | generate) -> END
+- Uses persistent SqliteSaver checkpointer.
+- Exposes `build_graph()` and `stream_answer()`.
+"""
+
+import sqlite3
+import logging
+from typing import Generator, Dict, Any, Optional
+from langchain_core.messages import HumanMessage
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+from agentic_rag.config import get_memory_path, llm_tracker
+from agentic_rag.state import AgentState
+from agentic_rag.memory import summarize_check_node
+from agentic_rag.nodes import (
+    planner_node,
+    fan_out_retrieval,
+    retrieve_worker_node,
+    grader_node,
+    router_edge,
+    reframe_node,
+    generate_node,
+)
+
+logger = logging.getLogger("agentic_rag.graph")
+
+_checkpoint_conn: Optional[sqlite3.Connection] = None
+_current_memory_path: Optional[str] = None
+_compiled_graph = None
+
+
+def get_checkpointer() -> SqliteSaver:
+    """Initializes and returns a singleton SqliteSaver checkpointer for conversation memory."""
+    global _checkpoint_conn, _current_memory_path
+    target_path = str(get_memory_path())
+
+    if _checkpoint_conn is None or _current_memory_path != target_path:
+        if _checkpoint_conn is not None:
+            try:
+                _checkpoint_conn.close()
+            except Exception:
+                pass
+        logger.info(f"Opening SQLite checkpointer at {target_path}")
+        _checkpoint_conn = sqlite3.connect(target_path, check_same_thread=False)
+        _current_memory_path = target_path
+        saver = SqliteSaver(_checkpoint_conn)
+        saver.setup()
+        return saver
+    return SqliteSaver(_checkpoint_conn)
+
+
+def build_graph(force_recompile: bool = False):
+    """Builds and compiles the Agentic RAG StateGraph with persistent memory checkpointer."""
+    global _compiled_graph
+    if _compiled_graph is not None and not force_recompile:
+        return _compiled_graph
+
+    logger.info("Constructing streamlined Agentic RAG StateGraph...")
+    workflow = StateGraph(AgentState)
+
+    # 1. Register computation nodes (refine node completely removed)
+    workflow.add_node("summarize_check", summarize_check_node)
+    workflow.add_node("planner", planner_node)
+    workflow.add_node("retrieve_worker", retrieve_worker_node)
+    workflow.add_node("grader", grader_node)
+    workflow.add_node("reframe", reframe_node)
+    workflow.add_node("generate", generate_node)
+
+    # 2. Add edges
+    # START -> summarize_check -> planner
+    workflow.add_edge(START, "summarize_check")
+    workflow.add_edge("summarize_check", "planner")
+
+    # planner -> Map Step (parallel sub-query workers)
+    workflow.add_conditional_edges(
+        "planner",
+        fan_out_retrieval,
+        ["retrieve_worker"]
+    )
+
+    # retrieve_worker -> Reduce Step (feeds into grader)
+    workflow.add_edge("retrieve_worker", "grader")
+
+    # grader -> Router (generate or reframe)
+    workflow.add_conditional_edges(
+        "grader",
+        router_edge,
+        {
+            "generate": "generate",
+            "reframe": "reframe",
+        }
+    )
+
+    # reframe -> Self-Correction Map Step (worker fan out for rewritten sub-queries)
+    workflow.add_conditional_edges(
+        "reframe",
+        fan_out_retrieval,
+        ["retrieve_worker"]
+    )
+
+    # generate -> END
+    workflow.add_edge("generate", END)
+
+    checkpointer = get_checkpointer()
+    _compiled_graph = workflow.compile(checkpointer=checkpointer)
+    logger.info("Agentic RAG StateGraph successfully compiled.")
+    return _compiled_graph
+
+
+def stream_answer(
+    question: str,
+    thread_id: str
+) -> Generator[Dict[str, Any], None, None]:
+    """
+    Executes the agentic pipeline for a user question under a given thread_id.
+    Yields status updates, trace events, streaming tokens, and final completion payload.
+    """
+    graph = build_graph()
+    config = {"configurable": {"thread_id": thread_id}}
+    inputs = {"messages": [HumanMessage(content=question)]}
+
+    start_llm_count = llm_tracker.get_count()
+
+    accumulated_trace = {
+        "original_question": question,
+        "standalone_query": question,
+        "sub_queries": [question],
+        "evaluation_score": 0.0,
+        "retry_count": 0,
+        "sources_used": [],
+        "insufficient_context": False,
+        "llm_calls": 0,
+    }
+
+    final_answer = ""
+
+    yield {"type": "status", "content": "Thinking..."}
+
+    try:
+        for chunk in graph.stream(inputs, config=config, stream_mode="updates"):
+            for node_name, node_update in chunk.items():
+                if not isinstance(node_update, dict):
+                    continue
+
+                if node_name == "planner":
+                    accumulated_trace["standalone_query"] = node_update.get("query", question)
+                    raw_sq = node_update.get("sub_queries", [question])
+                    sq_list = [q.get("sub_query", str(q)) if isinstance(q, dict) else str(q) for q in raw_sq]
+                    accumulated_trace["sub_queries"] = sq_list
+                    yield {"type": "status", "content": f"Searching documents ({len(sq_list)} query/queries)..."}
+                    yield {
+                        "type": "trace",
+                        "node": "planner",
+                        "data": {
+                            "query": accumulated_trace["standalone_query"],
+                            "sub_queries": sq_list
+                        }
+                    }
+
+                elif node_name == "grader":
+                    score = node_update.get("evaluation_score", 0.0)
+                    accumulated_trace["evaluation_score"] = score
+                    yield {"type": "status", "content": f"Checking relevance (score: {score:.2f})..."}
+                    yield {
+                        "type": "trace",
+                        "node": "grader",
+                        "data": {"evaluation_score": score}
+                    }
+
+                elif node_name == "reframe":
+                    retry_c = node_update.get("retry_count", 1)
+                    accumulated_trace["retry_count"] = retry_c
+                    new_sq = node_update.get("sub_queries", [])
+                    new_sq_str = [q.get("sub_query", str(q)) if isinstance(q, dict) else str(q) for q in new_sq]
+                    yield {"type": "status", "content": f"Self-correcting search (Attempt {retry_c})..."}
+                    yield {
+                        "type": "trace",
+                        "node": "reframe",
+                        "data": {
+                            "retry_count": retry_c,
+                            "rewritten_sub_queries": new_sq_str
+                        }
+                    }
+
+                elif node_name == "generate":
+                    yield {"type": "status", "content": "Writing answer..."}
+                    msgs = node_update.get("messages", [])
+                    if msgs:
+                        final_answer = msgs[-1].content
+                    accumulated_trace["insufficient_context"] = node_update.get("insufficient_context", False)
+                    accumulated_trace["sources_used"] = node_update.get("sources_used", [])
+
+    except Exception as e:
+        logger.error(f"[stream_answer] Pipeline execution failed: {e}", exc_info=True)
+        final_answer = f"An error occurred while answering your question: {str(e)}"
+        yield {"type": "status", "content": "Error"}
+
+    total_llm_calls = llm_tracker.get_count() - start_llm_count
+    accumulated_trace["llm_calls"] = total_llm_calls
+
+    # Stream the final answer smoothly in word chunks
+    if final_answer:
+        words = final_answer.split(" ")
+        for i, word in enumerate(words):
+            token = word if i == 0 else " " + word
+            yield {"type": "token", "content": token}
+
+    yield {
+        "type": "done",
+        "final_answer": final_answer,
+        "trace": accumulated_trace
+    }

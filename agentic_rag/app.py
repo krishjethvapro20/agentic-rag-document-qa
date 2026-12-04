@@ -1,0 +1,376 @@
+"""
+Gradio 6 Interactive Web Application
+=====================================
+Clean, professional UI featuring:
+- Header with title and subtitle
+- Left sidebar: file upload (.pdf, .txt), index button, live indexed registry, and New Chat
+- Main area: streaming chat, 3 example buttons, and collapsible "How I answered" trace
+- Native Gradio Accordion trace display below the chatbot for guaranteed rendering across all browsers
+- Real-time status indicators driven by the pipeline stream
+- Background non-blocking embedding model preloader
+"""
+
+import os
+import uuid
+import logging
+from pathlib import Path
+from typing import List, Tuple, Dict, Any, Generator
+import gradio as gr
+
+from agentic_rag.config import (
+    is_embeddings_ready,
+    preload_embeddings_in_background,
+    LLM_PROVIDER,
+)
+from agentic_rag.ingestion import index_document
+from agentic_rag.stores import get_indexed_docs
+from agentic_rag.graph import stream_answer
+
+logger = logging.getLogger("agentic_rag.app")
+
+# Preload embedding model in a background thread on startup
+preload_embeddings_in_background()
+
+CUSTOM_CSS = """
+footer { display: none !important; }
+#footer { display: none !important; }
+.trace-details {
+    margin-top: 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 8px 12px;
+    background-color: #f9fafb;
+}
+.trace-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #4b5563;
+}
+.trace-content {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #374151;
+}
+.trace-item {
+    margin-bottom: 4px;
+}
+"""
+
+EXAMPLE_QUESTIONS = [
+    "What is Shor's algorithm and which encryption system does it threaten?",
+    "Compare supervised learning and reinforcement learning in terms of training inputs, feedback, and objectives.",
+    "What are the common regularization techniques used to prevent overfitting in supervised learning?",
+]
+
+
+def format_indexed_docs_markdown() -> str:
+    """Formats the list of currently indexed documents into a clean Markdown table."""
+    try:
+        docs = get_indexed_docs()
+        if not docs:
+            return "*No documents indexed yet. Upload a PDF or TXT document to begin.*"
+
+        lines = ["| Document | Pages | Chunks |", "|---|---|---|"]
+        for d in docs:
+            page_range = f"{d['min_page']}-{d['max_page']}" if d['min_page'] != d['max_page'] else str(d['min_page'])
+            lines.append(f"| `{d['source']}` | {page_range} | {d['parent_count']} |")
+        return "\n".join(lines)
+    except Exception as e:
+        logger.error(f"Error formatting indexed documents: {e}", exc_info=True)
+        return "*Error loading indexed documents.*"
+
+
+def handle_file_upload(files: List[Any]) -> Tuple[str, str]:
+    """Indexes multiple uploaded files into Qdrant and SQLite with status report."""
+    if not files:
+        return "⚠️ No files selected. Please upload PDF or TXT files.", format_indexed_docs_markdown()
+
+    success_count = 0
+    already_indexed = 0
+    errors = []
+
+    for file_obj in files:
+        if isinstance(file_obj, str):
+            file_path = file_obj
+        elif hasattr(file_obj, "path"):
+            file_path = file_obj.path
+        elif hasattr(file_obj, "name"):
+            file_path = file_obj.name
+        else:
+            file_path = str(file_obj)
+
+        filename = Path(file_path).name
+        try:
+            res = index_document(file_path)
+            if res.get("status") == "already_indexed":
+                already_indexed += 1
+            else:
+                success_count += 1
+        except Exception as e:
+            logger.error(f"Error indexing {filename}: {e}", exc_info=True)
+            errors.append(f"`{filename}`: {str(e)}")
+
+    status_parts = []
+    if success_count > 0:
+        status_parts.append(f"✅ Indexed **{success_count}** new document(s).")
+    if already_indexed > 0:
+        status_parts.append(f"ℹ️ **{already_indexed}** document(s) were already indexed.")
+    if errors:
+        status_parts.append("⚠️ Errors:\n" + "\n".join(f"- {err}" for err in errors))
+
+    return "\n\n".join(status_parts), format_indexed_docs_markdown()
+
+
+def format_trace_markdown(trace: Dict[str, Any]) -> str:
+    """Formats the 'How I answered' section as clean Markdown for both accordion and message embedding."""
+    if not trace:
+        return "*(No trace data available for this query.)*"
+
+    orig = trace.get("original_question", "")
+    standalone = trace.get("standalone_query", "")
+    sub_queries = trace.get("sub_queries", [])
+    eval_score = trace.get("evaluation_score", 0.0)
+    retries = trace.get("retry_count", 0)
+    sources = trace.get("sources_used", [])
+    llm_calls = trace.get("llm_calls", 0)
+    insufficient = trace.get("insufficient_context", False)
+
+    lines = ["### 🔍 Query Trace & Pipeline Metrics\n"]
+
+    # Standalone rewritten query (only show if changed from original)
+    if standalone and standalone.strip() != orig.strip():
+        lines.append(f"- **Rewritten Query:** {standalone}")
+
+    # Sub-queries
+    if sub_queries:
+        if len(sub_queries) == 1:
+            lines.append(f"- **Search Query:** `{sub_queries[0]}`")
+        else:
+            lines.append(f"- **Decomposed Sub-queries ({len(sub_queries)}):**")
+            for sq in sub_queries:
+                lines.append(f"  - `{sq}`")
+
+    # Relevance Score & Retries
+    retry_label = f"Yes ({retries} self-correction attempt)" if retries > 0 else "No (first pass passed)"
+    lines.append(f"- **Relevance Score:** `{eval_score:.2f}` (Threshold: `0.70`)")
+    lines.append(f"- **Self-Correction Retry:** {retry_label}")
+    lines.append(f"- **Logical LLM Calls:** `{llm_calls}`")
+    lines.append(f"- **Context Sufficient:** `{not insufficient}`")
+
+    # Sources Used
+    if sources:
+        sources_str = ", ".join(f"`{s}`" for s in sources)
+        lines.append(f"- **Sources Cited:** {sources_str}")
+    else:
+        lines.append("- **Sources Cited:** None")
+
+    return "\n".join(lines)
+
+
+def format_trace_details_html(trace: Dict[str, Any]) -> str:
+    """Formats a collapsible HTML details card to append under the assistant's chat bubble."""
+    md_content = format_trace_markdown(trace)
+    return (
+        f"<details class='trace-details'>\n"
+        f"<summary>🔍 How I answered (Trace & Sources)</summary>\n\n"
+        f"{md_content}\n"
+        f"</details>"
+    )
+
+
+def handle_user_message(
+    user_message: str,
+    history: List[Dict[str, str]],
+    thread_id: Any
+) -> Generator[Tuple[List[Dict[str, str]], str, str, str], None, None]:
+    """
+    Handles question submission: streams answer tokens, updates live status,
+    and returns trace metrics upon completion.
+    Yields: (history, input_reset, status_text, trace_markdown)
+    """
+    user_message = user_message.strip()
+    default_trace_md = "*(Trace will appear here once query processing begins.)*"
+
+    if not user_message:
+        yield history or [], "", "Ready", default_trace_md
+        return
+
+    # Check if documents are indexed
+    try:
+        indexed = get_indexed_docs()
+    except Exception as e:
+        logger.error(f"Error checking indexed documents: {e}", exc_info=True)
+        indexed = []
+
+    if not indexed:
+        history = list(history) if history else []
+        history.append({"role": "user", "content": user_message})
+        history.append({
+            "role": "assistant",
+            "content": "⚠️ **No documents indexed yet.** Please upload a PDF or TXT file using the sidebar before asking questions."
+        })
+        yield history, "", "No documents indexed", "⚠️ No documents indexed yet."
+        return
+
+    # Defensive resolution of thread_id
+    if callable(thread_id):
+        thread_id = thread_id()
+    if not thread_id:
+        thread_id = str(uuid.uuid4())
+
+    history = list(history) if history else []
+    history.append({"role": "user", "content": user_message})
+    history.append({"role": "assistant", "content": "Thinking..."})
+
+    model_status = "Ready" if is_embeddings_ready() else "Loading models..."
+    yield history, "", f"{model_status} | Thinking...", default_trace_md
+
+    try:
+        assistant_reply = ""
+        current_trace = {}
+
+        for event in stream_answer(user_message, thread_id):
+            etype = event.get("type")
+
+            if etype == "status":
+                status_text = event.get("content", "Processing...")
+                yield history, "", status_text, default_trace_md
+
+            elif etype == "token":
+                assistant_reply += event.get("content", "")
+                history[-1]["content"] = assistant_reply
+                yield history, "", "Writing answer...", default_trace_md
+
+            elif etype == "done":
+                final_ans = event.get("final_answer", "") or assistant_reply
+                current_trace = event.get("trace", {})
+                current_trace["original_question"] = user_message
+
+                # Build trace outputs
+                trace_md = format_trace_markdown(current_trace)
+                trace_html = format_trace_details_html(current_trace)
+
+                # Append collapsible details under chat message, and update native accordion
+                history[-1]["content"] = f"{final_ans}\n\n{trace_html}"
+                yield history, "", "Ready", trace_md
+
+    except Exception as e:
+        logger.error(f"Error handling message: {e}", exc_info=True)
+        err_msg = str(e)
+        if "429" in err_msg or "rate limit" in err_msg.lower():
+            friendly_err = "⚠️ **Rate limit reached**: The free-tier LLM provider is rate-limiting requests. Please wait 10 seconds and try again."
+        elif "api_key" in err_msg.lower() or "unauthorized" in err_msg.lower():
+            friendly_err = "⚠️ **Authentication Error**: Please verify your API key in the `.env` file."
+        else:
+            friendly_err = f"⚠️ **Request Error**: {err_msg}"
+        history[-1]["content"] = friendly_err
+        yield history, "", "Error", f"⚠️ Error: {err_msg}"
+
+
+def reset_chat_session() -> Tuple[List[Dict[str, str]], str, str, str, str]:
+    """Starts a new chat session with an isolated thread_id."""
+    new_thread = str(uuid.uuid4())
+    logger.info(f"Reset chat session to: {new_thread}")
+    default_trace = "*(New chat session started. Ask a question to view query trace and metrics.)*"
+    return [], "", "Ready", new_thread, default_trace
+
+
+def create_demo() -> gr.Blocks:
+    """Builds and returns the Gradio Blocks UI compatible with Gradio 6."""
+    # Gradio 6: css is passed to launch(), not gr.Blocks()
+    with gr.Blocks(title="Agentic RAG Document Q&A") as demo:
+        session_thread_id = gr.State(lambda: str(uuid.uuid4()))
+
+        # Header
+        gr.Markdown(
+            """
+            # 🤖 Agentic RAG Document Q&A
+            *Autonomous multi-step document reasoning with LangGraph, Qdrant, CRAG, and memory compression.*
+            """
+        )
+
+        with gr.Row():
+            # ================= LEFT SIDEBAR =================
+            with gr.Column(scale=1):
+                gr.Markdown("### 📄 Document Ingestion")
+                file_input = gr.File(
+                    label="Upload PDF or TXT Documents",
+                    file_count="multiple",
+                    file_types=[".pdf", ".txt"]
+                )
+                index_btn = gr.Button("📥 Index Documents", variant="primary")
+                index_status = gr.Markdown("Ready to ingest documents.")
+
+                gr.Markdown("### 📚 Indexed Documents")
+                indexed_table = gr.Markdown(value=format_indexed_docs_markdown)
+
+                new_chat_btn = gr.Button("🔄 New Chat", variant="secondary")
+
+            # ================= MAIN CHAT AREA =================
+            with gr.Column(scale=2):
+                with gr.Row():
+                    status_badge = gr.Markdown("**Status:** Ready")
+
+                # Gradio 6: buttons=['copy'] replaces deprecated show_copy_button=True
+                chatbot = gr.Chatbot(
+                    label="Assistant",
+                    height=460,
+                    buttons=["copy"],
+                    sanitize_html=False,
+                )
+
+                # Native Gradio Accordion for trace display under the chat
+                with gr.Accordion("🔍 How I answered (Latest Query Trace & Sources)", open=False):
+                    trace_display = gr.Markdown(
+                        "*(No trace yet. Ask a question to view query decomposition, relevance score, retries, and citations.)*"
+                    )
+
+                with gr.Row():
+                    user_input = gr.Textbox(
+                        placeholder="Ask a question about the uploaded documents...",
+                        show_label=False,
+                        scale=8,
+                        container=False
+                    )
+                    send_btn = gr.Button("Send", variant="primary", scale=1)
+
+                gr.Markdown("**Example Questions:**")
+                with gr.Row():
+                    ex1_btn = gr.Button(EXAMPLE_QUESTIONS[0], size="sm")
+                    ex2_btn = gr.Button(EXAMPLE_QUESTIONS[1], size="sm")
+                    ex3_btn = gr.Button(EXAMPLE_QUESTIONS[2], size="sm")
+
+        # Event Wire-ups
+        index_btn.click(
+            fn=handle_file_upload,
+            inputs=[file_input],
+            outputs=[index_status, indexed_table]
+        )
+
+        msg_inputs = [user_input, chatbot, session_thread_id]
+        msg_outputs = [chatbot, user_input, status_badge, trace_display]
+
+        send_btn.click(
+            fn=handle_user_message,
+            inputs=msg_inputs,
+            outputs=msg_outputs
+        )
+        user_input.submit(
+            fn=handle_user_message,
+            inputs=msg_inputs,
+            outputs=msg_outputs
+        )
+
+        new_chat_btn.click(
+            fn=reset_chat_session,
+            outputs=[chatbot, user_input, status_badge, session_thread_id, trace_display]
+        )
+
+        # Example question buttons populate input textbox
+        ex1_btn.click(fn=lambda: EXAMPLE_QUESTIONS[0], outputs=[user_input])
+        ex2_btn.click(fn=lambda: EXAMPLE_QUESTIONS[1], outputs=[user_input])
+        ex3_btn.click(fn=lambda: EXAMPLE_QUESTIONS[2], outputs=[user_input])
+
+    return demo
