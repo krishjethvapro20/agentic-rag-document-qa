@@ -1,0 +1,31 @@
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+
+# Local persistent data & evaluation storage
+data/
+data_eval/
+*.sqlite*
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Execution logs & eval output
+logs/
+eval_results.json
+results.csv
+
+# Environment variables & secrets
+.env
+
+# HuggingFace & Torch cache
+.cache/
+huggingface/
