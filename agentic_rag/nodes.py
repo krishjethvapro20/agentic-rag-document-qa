@@ -200,7 +200,7 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
     Batched Corrective RAG (CRAG) Grader:
     Grades ALL sub-queries and their retrieved chunks simultaneously in ONE structured LLM call.
     Filters retrieval_results to only the latest attempt per sub_query_id.
-    Reduces tokens by evaluating at most top 4 parent chunks truncated to ~800 chars.
+    Passes FULL parent chunk text; if prompt grows too large, caps parent count rather than truncating text.
     """
     if is_baseline_mode():
         # Baseline mode bypasses grading entirely
@@ -243,23 +243,33 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
             }],
         }
 
-    # Format all sub-queries and their candidate chunks for a single batch call.
-    # To reduce tokens, take at most top 4 parent chunks per sub-query and truncate to ~800 chars.
+    # Format all sub-queries and their full candidate parent chunks for a single batch call.
+    # If the batched prompt gets too large, cap the number of parents per sub-query rather than truncating text.
+    max_grader_prompt_chars = 14000
+    max_parents_per_sq = 3 if len(active_results) == 1 else 2
+
     sub_queries_prompt_parts = []
     chunk_lookup: Dict[str, Dict[str, Any]] = {}
+    total_prompt_chars = 0
 
     for item in active_results:
         sq_id = item.get("sub_query_id", "sq_0")
         sq_text = item.get("sub_query", "")
         parents = item.get("parents", [])
-        candidate_parents = parents[:4]  # Top 4 parent chunks max
+        candidate_parents = parents[:max_parents_per_sq]
 
         chunk_lines = []
-        for p in candidate_parents:
+        for idx, p in enumerate(candidate_parents):
             pid = p["parent_id"]
+            full_text = p["text"]
+            entry = f"  [Chunk ID: {pid} | {p['source']}, p.{p['page']}]:\n  {full_text}"
+            # Always include at least the top 1 full parent per sub-query; cap further parents if prompt budget exceeded
+            if idx >= 1 and (total_prompt_chars + len(entry) > max_grader_prompt_chars):
+                logger.info(f"[grader_node] Capping extra parent chunks for [{sq_id}] at {idx} to stay within prompt budget.")
+                break
             chunk_lookup[pid] = p
-            snippet = p["text"][:800]  # Truncated to ~800 chars for grading token savings
-            chunk_lines.append(f"  [Chunk ID: {pid} | {p['source']}, p.{p['page']}]:\n  {snippet}")
+            chunk_lines.append(entry)
+            total_prompt_chars += len(entry)
 
         chunks_block = "\n".join(chunk_lines) if chunk_lines else "  No chunks retrieved."
         sub_queries_prompt_parts.append(
