@@ -19,6 +19,7 @@ import gradio as gr
 
 from agentic_rag.config import (
     is_embeddings_ready,
+    wait_for_embeddings,
     preload_embeddings_in_background,
     LLM_PROVIDER,
 )
@@ -27,9 +28,6 @@ from agentic_rag.stores import get_indexed_docs
 from agentic_rag.graph import stream_answer
 
 logger = logging.getLogger("agentic_rag.app")
-
-# Preload embedding model in a background thread on startup
-preload_embeddings_in_background()
 
 CUSTOM_CSS = """
 footer { display: none !important; }
@@ -233,6 +231,16 @@ def handle_user_message(
     model_status = "Ready" if is_embeddings_ready() else "Loading models..."
     yield history, "", f"{model_status} | Thinking...", default_trace_md
 
+    if not is_embeddings_ready():
+        yield history, "", "Loading embedding model...", default_trace_md
+        if not wait_for_embeddings(timeout=30.0):
+            history[-1]["content"] = (
+                "⏳ **Model is loading.** The local embedding model is still initializing. "
+                "Please wait a few seconds and submit your question again."
+            )
+            yield history, "", "Model is loading...", default_trace_md
+            return
+
     try:
         assistant_reply = ""
         current_trace = {}
@@ -285,6 +293,9 @@ def reset_chat_session() -> Tuple[List[Dict[str, str]], str, str, str, str]:
 
 def create_demo() -> gr.Blocks:
     """Builds and returns the Gradio Blocks UI compatible with Gradio 6."""
+    # Preload embedding model in a background thread after all module imports complete
+    preload_embeddings_in_background()
+
     # Gradio 6: css is passed to launch(), not gr.Blocks()
     with gr.Blocks(title="Agentic RAG Document Q&A") as demo:
         session_thread_id = gr.State(lambda: str(uuid.uuid4()))

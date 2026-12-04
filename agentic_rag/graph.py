@@ -15,7 +15,12 @@ from langchain_core.messages import HumanMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-from agentic_rag.config import get_memory_path, llm_tracker
+from agentic_rag.config import (
+    get_memory_path,
+    llm_tracker,
+    is_embeddings_ready,
+    wait_for_embeddings,
+)
 from agentic_rag.state import AgentState
 from agentic_rag.memory import summarize_check_node
 from agentic_rag.nodes import (
@@ -142,6 +147,15 @@ def stream_answer(
     final_answer = ""
 
     yield {"type": "status", "content": "Thinking..."}
+
+    # Wait briefly if background embedding model is still initializing
+    if not is_embeddings_ready():
+        yield {"type": "status", "content": "Loading embedding model..."}
+        if not wait_for_embeddings(timeout=30.0):
+            msg = "The embedding model is still loading. Please wait a few seconds and try again."
+            yield {"type": "status", "content": "Model is loading..."}
+            yield {"type": "done", "final_answer": msg, "trace": accumulated_trace}
+            return
 
     try:
         for chunk in graph.stream(inputs, config=config, stream_mode="updates"):

@@ -114,10 +114,38 @@ GEMINI_MAIN_MODEL: str = os.getenv("GEMINI_MAIN_MODEL", "gemini-2.5-flash")
 _embeddings_instance = None
 _embeddings_lock = threading.Lock()
 _embeddings_ready = threading.Event()
+_embeddings_started = False
 
 
 def is_embeddings_ready() -> bool:
     return _embeddings_ready.is_set()
+
+
+def is_embedding_model_cached() -> bool:
+    """Checks whether the local HuggingFace embedding model already exists in cache."""
+    try:
+        from huggingface_hub import try_to_load_from_cache
+        cached = try_to_load_from_cache(repo_id=EMBEDDING_MODEL_NAME, filename="modules.json")
+        return isinstance(cached, str) and Path(cached).exists()
+    except Exception as e:
+        logger.debug(f"Could not inspect HuggingFace cache: {e}")
+        return False
+
+
+def configure_hf_offline_mode() -> bool:
+    """
+    Sets HF_HUB_OFFLINE=1 only if the embedding model is already cached locally.
+    On a fresh machine without cache, allows online download.
+    """
+    if is_embedding_model_cached():
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
+        logger.info("Embedding model found in local cache; enabled HF_HUB_OFFLINE=1.")
+        return True
+    os.environ.pop("HF_HUB_OFFLINE", None)
+    os.environ.pop("TRANSFORMERS_OFFLINE", None)
+    logger.info("Embedding model not found in local cache; allowing online download.")
+    return False
 
 
 def get_embeddings():
@@ -129,23 +157,48 @@ def get_embeddings():
     if _embeddings_instance is None:
         with _embeddings_lock:
             if _embeddings_instance is None:
-                from langchain_huggingface import HuggingFaceEmbeddings
-                logger.info(f"Initializing local embedding model: {EMBEDDING_MODEL_NAME}")
-                _embeddings_instance = HuggingFaceEmbeddings(
-                    model_name=EMBEDDING_MODEL_NAME,
-                    model_kwargs={"device": "cpu"},
-                    encode_kwargs={"normalize_embeddings": True}
-                )
-                _embeddings_ready.set()
-                logger.info("Local embedding model is ready.")
+                try:
+                    configure_hf_offline_mode()
+                    from langchain_huggingface import HuggingFaceEmbeddings
+                    logger.info(f"Initializing local embedding model: {EMBEDDING_MODEL_NAME}")
+                    _embeddings_instance = HuggingFaceEmbeddings(
+                        model_name=EMBEDDING_MODEL_NAME,
+                        model_kwargs={"device": "cpu"},
+                        encode_kwargs={"normalize_embeddings": True}
+                    )
+                    _embeddings_ready.set()
+                    logger.info("Local embedding model is ready.")
+                except Exception as e:
+                    logger.error(f"Failed to initialize embedding model: {e}", exc_info=True)
+                    raise
     return _embeddings_instance
 
 
 def preload_embeddings_in_background():
     """Loads the embedding model in a background daemon thread so UI launches instantly."""
+    global _embeddings_started
+    if _embeddings_started and _embeddings_ready.is_set():
+        return None
+    _embeddings_started = True
     t = threading.Thread(target=get_embeddings, daemon=True, name="EmbeddingPreloader")
     t.start()
     return t
+
+
+def wait_for_embeddings(timeout: float = 30.0) -> bool:
+    """
+    Waits up to `timeout` seconds for background embedding initialization to finish.
+    Returns True if ready, False if timed out. Never crashes.
+    """
+    if _embeddings_ready.is_set():
+        return True
+    if not _embeddings_started:
+        preload_embeddings_in_background()
+    try:
+        return bool(_embeddings_ready.wait(timeout=timeout))
+    except Exception as e:
+        logger.warning(f"Error while waiting for embedding model: {e}")
+        return _embeddings_ready.is_set()
 
 
 def get_llm(model_type: str = "fast", temperature: float = 0.0, streaming: bool = False, max_tokens: int = None):
