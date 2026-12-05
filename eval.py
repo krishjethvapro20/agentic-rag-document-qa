@@ -53,23 +53,50 @@ logger = logging.getLogger("eval")
 
 
 # =====================================================================
-# DETERMINISTIC REFUSAL DETECTION
+# FAIR REFUSAL DETECTION (IDENTICAL FOR BASELINE AND AGENTIC)
 # =====================================================================
 
-def is_refusal(answer: str, insufficient_context: bool = False) -> bool:
+class RefusalJudgeOutput(BaseModel):
+    """Structured yes/no refusal decision from the LLM judge."""
+    is_refusal: bool = Field(
+        description="True if the answer says the requested information could not be found in the documents or declines to answer; False otherwise."
+    )
+
+
+def is_refusal(answer: str) -> Optional[bool]:
     """
-    Deterministic check: returns True if an answer is an explicit refusal.
-    Triggers if pipeline state flag insufficient_context is True OR
-    the answer text contains 'could not find enough information' (case-insensitive).
+    Fair refusal check used identically for both Baseline and Agentic modes:
+    1. Fast path: checks for the standard refusal phrase match.
+    2. Otherwise asks the LLM judge one yes/no question.
+    Returns None if the judge call fails (question will be marked judge_failed).
     """
-    if insufficient_context:
-        return True
     if not answer:
         return False
-    lower_ans = answer.lower()
-    if "could not find enough information" in lower_ans:
+
+    # Fast path: standard fallback phrase match
+    if "could not find enough information" in answer.lower():
         return True
-    return False
+
+    prompt = (
+        "Does this answer say the requested information could not be found in the documents "
+        "or decline to answer?\n\n"
+        f"ANSWER:\n{answer}\n\n"
+        "Respond with is_refusal=True (yes) or is_refusal=False (no)."
+    )
+
+    try:
+        judge_llm = get_judge_llm(max_tokens=80)
+        structured_refusal_judge = judge_llm.with_structured_output(RefusalJudgeOutput)
+
+        @llm_retry
+        def _invoke_refusal():
+            return structured_refusal_judge.invoke([HumanMessage(content=prompt)])
+
+        res: RefusalJudgeOutput = _invoke_refusal()
+        return bool(res.is_refusal)
+    except Exception as e:
+        logger.warning(f"[is_refusal] LLM refusal judge failed: {e}")
+        return None
 
 
 # =====================================================================
@@ -88,7 +115,7 @@ class JudgeOutput(BaseModel):
     rationale: str = Field(description="Brief explanation of the scores assigned.")
 
 
-def get_judge_llm():
+def get_judge_llm(max_tokens: int = 400):
     """
     Instantiates a dedicated ChatGroq client for the LLM judge using EVAL_JUDGE_MODEL.
     Uses max_retries=0 so retries are handled solely by application-level @llm_retry.
@@ -105,7 +132,7 @@ def get_judge_llm():
         model=judge_model,
         groq_api_key=api_key,
         temperature=0.0,
-        max_tokens=400,
+        max_tokens=max_tokens,
         max_retries=0,
     )
 
@@ -208,6 +235,7 @@ def run_benchmark(mode_name: str, baseline_mode: bool, eval_items: List[Dict[str
         cat: {
             "total": 0,
             "judged": 0,
+            "refusal_judged": 0,
             "correctness_list": [],
             "faithfulness_list": [],
             "refusals": 0,
@@ -215,6 +243,7 @@ def run_benchmark(mode_name: str, baseline_mode: bool, eval_items: List[Dict[str
         }
         for cat in categories
     }
+    unanswerable_diagnostics = []
 
     for idx, item in enumerate(eval_items):
         qid = item.get("id", idx + 1)
@@ -242,36 +271,51 @@ def run_benchmark(mode_name: str, baseline_mode: bool, eval_items: List[Dict[str
 
         elapsed = time.perf_counter() - t0
         calls_used = trace.get("llm_calls", llm_tracker.total())
-        insufficient_ctx = trace.get("insufficient_context", False)
+        coverage = trace.get("coverage", 0.0)
+        retry_count = trace.get("retry_count", 0)
 
         total_latency += elapsed
         total_llm_calls += calls_used
 
-        # Deterministic refusal check
-        refusal_flag = is_refusal(final_answer, insufficient_ctx)
+        # Fair refusal check used identically for both modes (returns None if judge fails)
+        refusal_flag = is_refusal(final_answer)
+
+        # Judge evaluation for correctness and faithfulness
+        judge_res = judge_response(q, ground_truth, final_answer, is_unanswerable_q)
 
         # Track category counts
         cat_key = cat if cat in cat_stats else "simple"
         cat_stats[cat_key]["total"] += 1
-        if refusal_flag:
-            cat_stats[cat_key]["refusals"] += 1
 
-        if is_unanswerable_q:
-            unanswerable_total += 1
+        if refusal_flag is not None:
+            cat_stats[cat_key]["refusal_judged"] += 1
             if refusal_flag:
-                unanswerable_detected += 1
-            is_false_refusal = False
+                cat_stats[cat_key]["refusals"] += 1
+
+            if is_unanswerable_q:
+                unanswerable_total += 1
+                if refusal_flag:
+                    unanswerable_detected += 1
+                is_false_refusal = False
+            else:
+                answerable_total += 1
+                is_false_refusal = refusal_flag
+                if is_false_refusal:
+                    false_refusal_count += 1
+                    cat_stats[cat_key]["false_refusals"] += 1
         else:
-            answerable_total += 1
-            is_false_refusal = refusal_flag
-            if is_false_refusal:
-                false_refusal_count += 1
-                cat_stats[cat_key]["false_refusals"] += 1
+            is_false_refusal = None
 
-        # Judge evaluation
-        judge_res = judge_response(q, ground_truth, final_answer, is_unanswerable_q)
+        if is_unanswerable_q and not baseline_mode:
+            unanswerable_diagnostics.append({
+                "id": qid,
+                "coverage": coverage,
+                "retries": retry_count,
+                "answer_preview": final_answer[:200].replace("\n", " "),
+            })
 
-        if judge_res is None:
+        # Exclude question as judge_failed if either the refusal judge or scoring judge failed
+        if judge_res is None or refusal_flag is None:
             judge_failed_count += 1
             status = "judge_failed"
             c_score = None
@@ -298,6 +342,8 @@ def run_benchmark(mode_name: str, baseline_mode: bool, eval_items: List[Dict[str
             "question": q,
             "ground_truth": ground_truth,
             "answer": final_answer,
+            "coverage": coverage,
+            "retry_count": retry_count,
             "refusal_detected": refusal_flag,
             "is_false_refusal": is_false_refusal,
             "correctness": c_score,
@@ -331,14 +377,25 @@ def run_benchmark(mode_name: str, baseline_mode: bool, eval_items: List[Dict[str
         f_list = info["faithfulness_list"]
         tot = info["total"]
         jdg = info["judged"]
+        ref_jdg = info["refusal_judged"]
         cat_breakdown[cat] = {
             "total_questions": tot,
             "judged_count": jdg,
             "avg_correctness": (sum(c_list) / len(c_list)) if c_list else 0.0,
             "avg_faithfulness": (sum(f_list) / len(f_list)) if f_list else 0.0,
-            "refusal_rate": (info["refusals"] / tot * 100) if tot > 0 else 0.0,
+            "refusal_rate": (info["refusals"] / ref_jdg * 100) if ref_jdg > 0 else 0.0,
             "false_refusals": info["false_refusals"],
         }
+
+    if unanswerable_diagnostics:
+        print("\n" + "-" * 80)
+        print("AGENTIC UNANSWERABLE QUESTIONS DIAGNOSTICS (Q13-Q16):")
+        for d in unanswerable_diagnostics:
+            print(
+                f"  Q{d['id']} | Coverage: {d['coverage']:.2f} | Retries: {d['retries']} | "
+                f"Answer[:200]: {d['answer_preview']}"
+            )
+        print("-" * 80)
 
     return {
         "mode": mode_name,
