@@ -230,7 +230,17 @@ def run_benchmark(mode_name: str, baseline_mode: bool, eval_items: List[Dict[str
     judge_failed_count = 0
 
     # Per-category tracking
-    categories = ["simple", "multi-part", "follow-up", "unanswerable"]
+    categories = [
+        "simple",
+        "multi-part",
+        "follow-up",
+        "unanswerable",
+        "near_miss",
+        "cross_doc",
+        "exact_detail",
+        "tricky_multi",
+        "messy",
+    ]
     cat_stats = {
         cat: {
             "total": 0,
@@ -250,7 +260,7 @@ def run_benchmark(mode_name: str, baseline_mode: bool, eval_items: List[Dict[str
         cat = item.get("category", "simple")
         q = item.get("question", "")
         ground_truth = item.get("ground_truth", "")
-        is_unanswerable_q = (cat == "unanswerable" or "unanswerable" in q.lower())
+        is_unanswerable_q = (cat in ("unanswerable", "near_miss") or "unanswerable" in q.lower())
 
         thread_id = f"eval_{mode_name}_{qid}_{uuid.uuid4().hex[:6]}"
 
@@ -340,6 +350,8 @@ def run_benchmark(mode_name: str, baseline_mode: bool, eval_items: List[Dict[str
             "category": cat,
             "mode": mode_name,
             "question": q,
+            "standalone_query": trace.get("standalone_query", q),
+            "sub_queries": trace.get("sub_queries", []),
             "ground_truth": ground_truth,
             "answer": final_answer,
             "coverage": coverage,
@@ -471,7 +483,7 @@ def main():
     a_n = agentic_summary["evaluated_count"]
 
     print("\n" + "=" * 94)
-    print(f"EVALUATION SUMMARY TABLE (16 BENCHMARK QUESTIONS)")
+    print(f"EVALUATION SUMMARY TABLE ({len(eval_items)} BENCHMARK QUESTIONS)")
     print("=" * 94)
     header = f"{'Metric':<36} | {'Baseline RAG':<26} | {'Agentic RAG':<26}"
     sep = "-" * 94
@@ -505,13 +517,23 @@ def main():
     print(cat_header)
     print(cat_sep)
 
-    categories = ["simple", "multi-part", "follow-up", "unanswerable"]
+    categories = [
+        "simple",
+        "multi-part",
+        "follow-up",
+        "unanswerable",
+        "near_miss",
+        "cross_doc",
+        "exact_detail",
+        "tricky_multi",
+        "messy",
+    ]
     for cat in categories:
         b_c = baseline_summary["category_breakdown"].get(cat, {})
         a_c = agentic_summary["category_breakdown"].get(cat, {})
 
-        b_refusal_type = "(true)" if cat == "unanswerable" else "(false)"
-        a_refusal_type = "(true)" if cat == "unanswerable" else "(false)"
+        b_refusal_type = "(true)" if cat in ("unanswerable", "near_miss") else "(false)"
+        a_refusal_type = "(true)" if cat in ("unanswerable", "near_miss") else "(false)"
 
         print(
             f"{cat:<15} | {'Baseline':<12} | {b_c.get('total_questions', 0):<6} | "

@@ -94,6 +94,96 @@
     "category": "unanswerable",
     "question": "How does silica content influence the viscosity of basaltic and rhyolitic volcanic magma?",
     "ground_truth": "The uploaded documents do not contain geological, geochemical, or volcanology data."
+  },
+  {
+    "id": 17,
+    "category": "near_miss",
+    "question": "What is the default heartbeat interval in milliseconds for Raft leaders according to the distributed systems document?",
+    "ground_truth": "The distributed systems document states that Raft uses periodic heartbeats (AppendEntries RPC) and a randomized election timeout of 150-300ms, but it does not specify the heartbeat interval in milliseconds."
+  },
+  {
+    "id": 18,
+    "category": "near_miss",
+    "question": "What exact dropout probability percentage p did the machine learning document recommend for convolutional layers?",
+    "ground_truth": "The machine learning document states that Dropout zeroes out activations with probability p during each forward pass, but it does not state a specific percentage or recommend a value for convolutional layers."
+  },
+  {
+    "id": 19,
+    "category": "near_miss",
+    "question": "What is the exact maximum number of physical qubits on IBM's quantum processor mentioned in the quantum computing document?",
+    "ground_truth": "The quantum computing document notes that surface codes require thousands of physical qubits to encode a single logical qubit, but it does not mention IBM or any specific processor's qubit count."
+  },
+  {
+    "id": 20,
+    "category": "cross_doc",
+    "question": "What role does etcd play in the Kubernetes Control Plane, and what three invariant properties must a distributed consensus algorithm satisfy?",
+    "ground_truth": "In Kubernetes (cloud_architecture.pdf, p.2), etcd is a highly available, distributed key-value store that maintains the cluster state. A distributed consensus algorithm (distributed_systems_engineering.pdf, p.3) must satisfy three invariant properties: Agreement (all non-faulty nodes decide the same value), Validity/Integrity (the decided value was proposed by at least one node), and Termination/Liveness (every non-faulty node eventually decides)."
+  },
+  {
+    "id": 21,
+    "category": "cross_doc",
+    "question": "What protocols do cloud microservices use to communicate, and how does distributed tracing propagate context across those calls?",
+    "ground_truth": "Cloud microservices communicate via gRPC, REST over HTTP/2, or asynchronous event brokers like Apache Kafka and RabbitMQ (cloud_architecture.pdf, p.2). Distributed tracing propagates context across REST or gRPC boundaries by injecting and extracting the W3C Trace Context 'traceparent' HTTP header (version-trace_id-parent_id-trace_flags) so downstream services link child spans to parentSpanID (distributed_systems_engineering.pdf, p.14)."
+  },
+  {
+    "id": 22,
+    "category": "cross_doc",
+    "question": "How do decoder-only transformer LLMs process sequences, and how do cloud object storage systems support data lake analytics?",
+    "ground_truth": "Modern LLMs such as GPT-4 and Llama are decoder-only autoregressive transformers trained to predict the next token using Multi-Head Scaled Dot-Product Self-Attention, achieving O(1) sequential path length and parallel training (machine_learning_systems.pdf, p.2). Cloud object storage systems such as AWS S3 and Google Cloud Storage provide a massively scalable flat namespace addressing immutable objects by unique keys, optimized for unstructured media, backups, and data lake analytics with 99.999999999% (11 9s) durability (cloud_architecture.pdf, p.3)."
+  },
+  {
+    "id": 23,
+    "category": "exact_detail",
+    "question": "What is the exact formula for TrueTime uncertainty epsilon and its typical upper bound in Google Spanner?",
+    "ground_truth": "In Google Spanner's TrueTime API, uncertainty is defined as epsilon = (latest - earliest) / 2 and is strictly bounded, typically <= 7ms."
+  },
+  {
+    "id": 24,
+    "category": "exact_detail",
+    "question": "How many matching commit messages must a PBFT node receive to commit locally, and what minimum total node count N is required to tolerate f Byzantine nodes?",
+    "ground_truth": "A PBFT node commits a state update locally once it receives 2f + 1 commit messages, and achieving Byzantine consensus requires a minimum total node count of N >= 3f + 1 to tolerate f Byzantine nodes."
+  },
+  {
+    "id": 25,
+    "category": "exact_detail",
+    "question": "What is the exact mathematical representation of a single qubit state and the constraint on its probability amplitudes?",
+    "ground_truth": "A single qubit state is represented as |psi> = alpha|0> + beta|1>, where alpha and beta are complex probability amplitudes satisfying |alpha|^2 + |beta|^2 = 1."
+  },
+  {
+    "id": 26,
+    "category": "tricky_multi",
+    "question": "Explain: (1) the three states of the Circuit Breaker pattern, (2) the four stages of an LSM-Tree, and (3) the exact C++ compiler flags used to build RocksDB.",
+    "ground_truth": "The Circuit Breaker pattern has three states: Closed (normal), Open (fast fail without calling downstream), and Half-Open (trial calls to probe health). An LSM-Tree has four stages: MemTable (in-memory write buffer with WAL), Immutable MemTable (frozen at threshold e.g. 64MB), SSTable (sorted disk files with index blocks and Bloom filters), and Compaction (merging SSTables). The documents do not contain C++ compiler flags for building RocksDB."
+  },
+  {
+    "id": 27,
+    "category": "tricky_multi",
+    "question": "Describe: (1) how Adam differs from SGD, (2) what kube-proxy does on Kubernetes worker nodes, and (3) the pricing per GB-month of AWS S3 Standard tier.",
+    "ground_truth": "SGD estimates parameter gradients over randomized minibatches, whereas Adam computes separate adaptive learning rates per parameter by tracking exponentially decaying running averages of past gradients (first moment) and squared gradients (second moment). On Kubernetes worker nodes, kube-proxy manages network packet forwarding and service IP routing. The documents do not contain AWS S3 pricing per GB-month."
+  },
+  {
+    "id": 28,
+    "category": "tricky_multi",
+    "question": "Explain: (1) how Consistent Hashing assigns keys to servers, (2) what Virtual Nodes solve, and (3) the exact TCP port number Cassandra uses for gossip communication.",
+    "ground_truth": "Consistent Hashing maps keys and servers to a circular integer space (hash ring) and assigns each key to the first server node clockwise whose ring position is >= the key's hash. Virtual Nodes (vnodes, typically 100 to 256 per server) solve non-uniform key distribution (hot spots) and enable heterogeneous capacity weighting. The documents do not specify the TCP port number Cassandra uses for gossip communication."
+  },
+  {
+    "id": 29,
+    "category": "messy",
+    "question": "bhai ye CAP theorem aur uske baad wala PA EL wala kya scene hai db me?",
+    "ground_truth": "The CAP theorem states that a distributed read-write store can simultaneously guarantee at most two of Consistency, Availability, and Partition Tolerance, forcing a choice between CP (Consistency) and AP (Availability) during a network partition. Daniel Abadi extended this with PACELC: if there is a Partition (P), trade off Availability (A) vs Consistency (C); Else (E) during normal execution, trade off Latency (L) vs Consistency (C). PA/EL systems like DynamoDB and Cassandra prioritize Availability during partitions and low Latency normally."
+  },
+  {
+    "id": 30,
+    "category": "messy",
+    "question": "wht is tat surface code thing for qubit noize and why 1000s needed?",
+    "ground_truth": "Quantum Error Correction (QEC) protects qubits from environmental noise and decoherence. Surface codes are the leading approach for fault-tolerant quantum computing and require thousands of physical qubits to encode a single logical qubit."
+  },
+  {
+    "id": 31,
+    "category": "messy",
+    "question": "hw does 2pc get stuck if boss node dies after workers say yes",
+    "ground_truth": "Two-Phase Commit (2PC) is a blocking protocol: if the coordinator crashes after cohorts have voted VOTE_COMMIT in Phase 1, the cohorts must remain blocked holding row locks indefinitely until the coordinator recovers because they cannot determine whether a Commit or Abort was broadcast."
   }
 ]
 
