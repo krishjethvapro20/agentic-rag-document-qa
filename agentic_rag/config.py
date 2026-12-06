@@ -99,6 +99,42 @@ QDRANT_COLLECTION_NAME: str = "child_chunks"
 def is_baseline_mode() -> bool:
     return os.getenv("BASELINE_MODE", "false").lower() in ("true", "1", "yes")
 
+# Versioning Mode
+def is_versioning_enabled() -> bool:
+    return os.getenv("VERSIONING_ENABLED", "true").lower() in ("true", "1", "yes")
+
+# Hybrid Retrieval Mode
+def is_hybrid_enabled() -> bool:
+    return os.getenv("HYBRID_ENABLED", "true").lower() in ("true", "1", "yes")
+
+# Reranker Mode
+def is_rerank_enabled() -> bool:
+    return os.getenv("RERANK_ENABLED", "true").lower() in ("true", "1", "yes")
+
+# Injection Guard
+def is_injection_guard_enabled() -> bool:
+    return os.getenv("INJECTION_GUARD", "true").lower() in ("true", "1", "yes")
+
+# LLM Cache
+def is_llm_cache_enabled() -> bool:
+    return os.getenv("LLM_CACHE", "true").lower() in ("true", "1", "yes")
+
+def is_llm_cache_bypass() -> bool:
+    return os.getenv("LLM_CACHE_BYPASS", "false").lower() in ("true", "1", "yes")
+
+# LLM Budget
+def get_max_calls_per_query() -> int:
+    return int(os.getenv("MAX_CALLS_PER_QUERY", "8"))
+
+def get_max_provider_attempts() -> int:
+    return int(os.getenv("MAX_PROVIDER_ATTEMPTS", "6"))
+
+def get_daily_call_cap() -> int:
+    cap = os.getenv("DAILY_CALL_CAP")
+    if cap:
+        return int(cap)
+    return None
+
 # LLM Provider Configuration
 LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "groq").lower()
 
@@ -109,6 +145,11 @@ EVAL_JUDGE_MODEL: str = os.getenv("EVAL_JUDGE_MODEL", "qwen/qwen3.8-27b")
 
 GEMINI_FAST_MODEL: str = os.getenv("GEMINI_FAST_MODEL", "gemini-2.5-flash")
 GEMINI_MAIN_MODEL: str = os.getenv("GEMINI_MAIN_MODEL", "gemini-2.5-flash")
+
+# Fallback chain
+def get_fallback_chain() -> list:
+    chain = os.getenv("LLM_FALLBACK", "groq,gemini")
+    return [p.strip().lower() for p in chain.split(",") if p.strip()]
 
 # Singleton embedding instance & background loading status
 _embeddings_instance = None
@@ -206,6 +247,7 @@ def get_llm(model_type: str = "fast", temperature: float = 0.0, streaming: bool 
     Factory function returning ChatGroq or ChatGoogleGenerativeAI based on LLM_PROVIDER.
     model_type: 'fast' (for planning, grading, reframe) or 'main' (for answer generation).
     max_retries is set to 0 so the client library does not perform internal stacked retries.
+    DEPRECATED: Use llm_gateway.gateway_invoke() instead.
     """
     provider = os.getenv("LLM_PROVIDER", LLM_PROVIDER).lower()
 

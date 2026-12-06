@@ -38,26 +38,22 @@ class TestGraderFullText(unittest.TestCase):
         }
 
         captured_prompts = []
-        mock_structured = MagicMock()
+        mock_output = BatchGradeOutput(
+            grades=[
+                SubQueryGrade(
+                    sub_query_id="sq_0",
+                    relevant_chunk_ids=["p_1"],
+                    sufficient=True,
+                    missing_info="None",
+                )
+            ]
+        )
 
-        def fake_invoke(messages):
-            captured_prompts.append(messages[0].content)
-            return BatchGradeOutput(
-                grades=[
-                    SubQueryGrade(
-                        sub_query_id="sq_0",
-                        relevant_chunk_ids=["p_1"],
-                        sufficient=True,
-                        missing_info="None",
-                    )
-                ]
-            )
+        def fake_gateway_invoke(messages, model_type, temperature, max_tokens, structured_output, node_name):
+            captured_prompts.append(messages[0]["content"])
+            return mock_output
 
-        mock_structured.invoke.side_effect = fake_invoke
-        mock_llm = MagicMock()
-        mock_llm.with_structured_output.return_value = mock_structured
-
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_llm):
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
             grader_node(state)
 
         self.assertEqual(len(captured_prompts), 1)
@@ -92,26 +88,22 @@ class TestGraderFullText(unittest.TestCase):
         }
 
         captured_prompts = []
-        mock_structured = MagicMock()
+        mock_output = BatchGradeOutput(
+            grades=[
+                SubQueryGrade(
+                    sub_query_id="sq_0",
+                    relevant_chunk_ids=["p_0"],
+                    sufficient=True,
+                    missing_info="None",
+                )
+            ]
+        )
 
-        def fake_invoke(messages):
-            captured_prompts.append(messages[0].content)
-            return BatchGradeOutput(
-                grades=[
-                    SubQueryGrade(
-                        sub_query_id="sq_0",
-                        relevant_chunk_ids=["p_0"],
-                        sufficient=True,
-                        missing_info="None",
-                    )
-                ]
-            )
+        def fake_gateway_invoke(messages, model_type, temperature, max_tokens, structured_output, node_name):
+            captured_prompts.append(messages[0]["content"])
+            return mock_output
 
-        mock_structured.invoke.side_effect = fake_invoke
-        mock_llm = MagicMock()
-        mock_llm.with_structured_output.return_value = mock_structured
-
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_llm):
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
             grader_node(state)
 
         prompt = captured_prompts[0]

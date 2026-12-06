@@ -37,8 +37,8 @@ class TestSetupAndTestsConsistency(unittest.TestCase):
             self.assertIn("Unanswerable Question", doc)
 
         # Ensure sys.path works from repo root and scenario headers are 4
-        scenario_calls = re.findall(r'run_test_query\(\s*"(\d+)\.', smoke)
-        self.assertEqual(scenario_calls, ["1", "2", "3", "4"])
+        scenario_numbers = re.findall(r'["\'](\d+)\.\s+(?:Simple|Multi-Part|Follow-Up|Unanswerable)', smoke)
+        self.assertEqual(scenario_numbers, ["1", "2", "3", "4"])
 
 
 if __name__ == "__main__":

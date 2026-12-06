@@ -21,6 +21,7 @@ from agentic_rag.config import (
     is_embeddings_ready,
     wait_for_embeddings,
 )
+from agentic_rag.llm_gateway import get_gateway
 from agentic_rag.state import AgentState
 from agentic_rag.memory import summarize_check_node
 from agentic_rag.nodes import (
@@ -129,6 +130,9 @@ def stream_answer(
     graph = build_graph()
     config = {"configurable": {"thread_id": thread_id}}
     inputs = {"messages": [HumanMessage(content=question)]}
+
+    # Reset LLM gateway budget for new query
+    get_gateway().reset_for_query()
 
     start_llm_count = llm_tracker.get_count()
 
