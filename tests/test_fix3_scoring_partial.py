@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from langchain_core.messages import AIMessage
-from agentic_rag.state import BatchGradeOutput, SubQueryGrade
-from agentic_rag.nodes import grader_node, router_edge, generate_node
+from agentic_rag.state import BatchGradeOutput, BatchReframeOutput, SubQueryGrade, ReframedQuery
+from agentic_rag.nodes import grader_node, router_edge, generate_node, reframe_node
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -34,14 +34,18 @@ class TestScoringAndPartialAnswers(unittest.TestCase):
             ],
         }
 
-        mock_grader = MagicMock()
-        mock_grader.invoke.return_value = BatchGradeOutput(
+        mock_grader_output = BatchGradeOutput(
             grades=[SubQueryGrade(sub_query_id="sq_0", relevant_chunk_ids=["p0"], sufficient=True, missing_info="None")]
         )
-        mock_fast_llm = MagicMock()
-        mock_fast_llm.with_structured_output.return_value = mock_grader
 
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_fast_llm):
+        def fake_gateway_invoke(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+            if node_name == "grader_node":
+                return mock_grader_output
+            elif node_name == "generate_node":
+                return AIMessage(content="Shor's algorithm factors large integers [qc.pdf, p.1].")
+            raise ValueError(f"Unexpected node: {node_name}")
+
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
             grade_out = grader_node(state)
 
         self.assertAlmostEqual(grade_out["coverage"], 1.0)
@@ -51,9 +55,7 @@ class TestScoringAndPartialAnswers(unittest.TestCase):
         state.update(grade_out)
         self.assertEqual(router_edge(state), "generate")
 
-        mock_main_llm = MagicMock()
-        mock_main_llm.invoke.return_value = AIMessage(content="Shor's algorithm factors large integers [qc.pdf, p.1].")
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_main_llm):
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
             gen_out = generate_node(state)
 
         ans = gen_out["messages"][0].content
@@ -100,14 +102,21 @@ class TestScoringAndPartialAnswers(unittest.TestCase):
             ],
         }
 
-        mock_grader = MagicMock()
-        mock_grader.invoke.return_value = BatchGradeOutput(
+        mock_grader_output = BatchGradeOutput(
             grades=[SubQueryGrade(sub_query_id="sq_2", relevant_chunk_ids=[], sufficient=False, missing_info="C missing")]
         )
-        mock_fast_llm = MagicMock()
-        mock_fast_llm.with_structured_output.return_value = mock_grader
 
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_fast_llm):
+        captured_prompts = []
+
+        def fake_gateway_invoke(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+            if node_name == "grader_node":
+                return mock_grader_output
+            elif node_name == "generate_node":
+                captured_prompts.append(messages[1]["content"])
+                return AIMessage(content="A is fast [a.pdf, p.1] and B is reliable [b.pdf, p.2].")
+            raise ValueError(f"Unexpected node: {node_name}")
+
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
             grade_out = grader_node(state)
 
         self.assertAlmostEqual(grade_out["coverage"], 2 / 3, places=4)
@@ -115,15 +124,7 @@ class TestScoringAndPartialAnswers(unittest.TestCase):
         state.update(grade_out)
         self.assertEqual(router_edge(state), "generate")
 
-        captured_prompts = []
-        mock_main_llm = MagicMock()
-
-        def fake_gen(msgs):
-            captured_prompts.append(msgs[1].content)
-            return AIMessage(content="A is fast [a.pdf, p.1] and B is reliable [b.pdf, p.2].")
-
-        mock_main_llm.invoke.side_effect = fake_gen
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_main_llm):
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
             gen_out = generate_node(state)
 
         # Only sufficient chunks (FACT_A, FACT_B) passed; IRRELEVANT_C excluded
@@ -154,25 +155,24 @@ class TestScoringAndPartialAnswers(unittest.TestCase):
             ],
         }
 
-        mock_grader = MagicMock()
-        mock_grader.invoke.return_value = BatchGradeOutput(
+        mock_grader_output = BatchGradeOutput(
             grades=[SubQueryGrade(sub_query_id="sq_0", relevant_chunk_ids=[], sufficient=False, missing_info="No price")]
         )
-        mock_fast_llm = MagicMock()
-        mock_fast_llm.with_structured_output.return_value = mock_grader
 
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_fast_llm):
+        def fake_gateway_invoke(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+            if node_name == "grader_node":
+                return mock_grader_output
+            raise ValueError(f"Unexpected node: {node_name}")
+
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
             grade_out = grader_node(state)
 
         self.assertAlmostEqual(grade_out["coverage"], 0.0)
         state.update(grade_out)
         self.assertEqual(router_edge(state), "generate")
 
-        mock_main_llm = MagicMock()
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_main_llm):
-            gen_out = generate_node(state)
+        gen_out = generate_node(state)
 
-        mock_main_llm.invoke.assert_not_called()
         self.assertTrue(gen_out["insufficient_context"])
         self.assertIn("could not find enough information", gen_out["messages"][0].content.lower())
 

@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from langchain_core.messages import AIMessage
 from agentic_rag.ingestion import load_document
@@ -56,17 +56,17 @@ class TestCitationVerification(unittest.TestCase):
             ],
         }
 
-        mock_llm = MagicMock()
-        mock_llm.invoke.return_value = AIMessage(
-            content=(
-                "Shor's algorithm threatens RSA [quantum_computing.pdf, p.2]. "
-                "Security notes apply [notes.txt, p.1]. "
-                "Fake claim here [hallucinated_paper.pdf, p.9]. "
-                "Wrong page claim [quantum_computing.pdf, p.99]."
+        def fake_gateway_invoke(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+            return AIMessage(
+                content=(
+                    "Shor's algorithm threatens RSA [quantum_computing.pdf, p.2]. "
+                    "Security notes apply [notes.txt, p.1]. "
+                    "Fake claim here [hallucinated_paper.pdf, p.9]. "
+                    "Wrong page claim [quantum_computing.pdf, p.99]."
+                )
             )
-        )
 
-        with patch("agentic_rag.nodes.get_llm", return_value=mock_llm):
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
             with self.assertLogs("agentic_rag.nodes", level="WARNING") as log_cm:
                 out = generate_node(state)
 

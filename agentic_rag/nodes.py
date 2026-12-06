@@ -12,8 +12,8 @@ Implements computation nodes and conditional routing for the Agentic RAG graph:
 
 import re
 import logging
-from typing import List, Dict, Any, Literal
-from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
+from typing import List, Dict, Any, Literal, Optional, Type
+from langchain_core.messages import AIMessage
 from langgraph.types import Send
 
 from agentic_rag.config import (
@@ -21,8 +21,6 @@ from agentic_rag.config import (
     MAX_RETRIES,
     MAX_SUB_QUERIES,
     is_baseline_mode,
-    get_llm,
-    llm_retry,
     llm_tracker,
 )
 from agentic_rag.ingestion import retrieve_parents
@@ -32,6 +30,7 @@ from agentic_rag.state import (
     BatchGradeOutput,
     BatchReframeOutput,
 )
+from agentic_rag.llm_gateway import gateway_invoke
 
 logger = logging.getLogger("agentic_rag.nodes")
 
@@ -100,17 +99,18 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         f"LATEST USER QUESTION:\n{user_query}\n"
     )
 
-    llm = get_llm(model_type="fast", temperature=0.0, max_tokens=300)
-    structured_planner = llm.with_structured_output(PlannerOutput)
-
-    @llm_retry
-    def _invoke_planner():
-        return structured_planner.invoke([HumanMessage(content=planner_prompt)])
+    messages = [{"role": "human", "content": planner_prompt}]
 
     try:
         # Increment counter ONCE per logical node invocation (retries do not increment)
-        llm_tracker.increment("planner_node")
-        output: PlannerOutput = _invoke_planner()
+        output: PlannerOutput = gateway_invoke(
+            messages=messages,
+            model_type="fast",
+            temperature=0.0,
+            max_tokens=300,
+            structured_output=PlannerOutput,
+            node_name="planner_node",
+        )
         standalone = output.standalone_query.strip() or user_query
         sub_queries = output.sub_queries[:MAX_SUB_QUERIES]
         if not sub_queries:
@@ -302,12 +302,7 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
         "Output evaluations for ALL sub-queries."
     )
 
-    llm = get_llm(model_type="fast", temperature=0.0, max_tokens=400)
-    structured_grader = llm.with_structured_output(BatchGradeOutput)
-
-    @llm_retry
-    def _invoke_batch_grader():
-        return structured_grader.invoke([HumanMessage(content=batch_grade_prompt)])
+    messages = [{"role": "human", "content": batch_grade_prompt}]
 
     # Preserve explicit per-sub-query sufficiency statuses from earlier passes (for partial reframes)
     merged_status: Dict[str, Dict[str, Any]] = {
@@ -318,8 +313,14 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
 
     try:
         # Increment counter ONCE per logical node invocation
-        llm_tracker.increment("grader_node")
-        batch_out: BatchGradeOutput = _invoke_batch_grader()
+        batch_out: BatchGradeOutput = gateway_invoke(
+            messages=messages,
+            model_type="fast",
+            temperature=0.0,
+            max_tokens=400,
+            structured_output=BatchGradeOutput,
+            node_name="grader_node",
+        )
         grades_map = {g.sub_query_id: g for g in batch_out.grades}
 
         for item in active_results:
@@ -455,18 +456,18 @@ def reframe_node(state: AgentState) -> Dict[str, Any]:
         "4. Output reformulated queries for each query ID."
     )
 
-    llm = get_llm(model_type="fast", temperature=0.0, max_tokens=300)
-    structured_reframer = llm.with_structured_output(BatchReframeOutput)
-
-    @llm_retry
-    def _invoke_batch_reframe():
-        return structured_reframer.invoke([HumanMessage(content=reframe_prompt)])
+    messages = [{"role": "human", "content": reframe_prompt}]
 
     rewritten_sub_queries = []
     try:
-        # Increment counter ONCE per logical node invocation
-        llm_tracker.increment("reframe_node")
-        reframe_out: BatchReframeOutput = _invoke_batch_reframe()
+        reframe_out: BatchReframeOutput = gateway_invoke(
+            messages=messages,
+            model_type="fast",
+            temperature=0.0,
+            max_tokens=300,
+            structured_output=BatchReframeOutput,
+            node_name="reframe_node",
+        )
         reframed_map = {r.sub_query_id: r.reformulated_query for r in reframe_out.reframed_queries}
         for item in failed:
             sq_id = item.get("sub_query_id", "sq_0")
@@ -500,6 +501,7 @@ def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) 
     Parses every [filename, p.X] citation in the generated answer and verifies
     it exists in the retrieved chunks' metadata. Invalid citations are removed
     and logged as warnings.
+    Also normalizes fullwidth brackets 【...】 to standard [...]
     """
     valid_sources = set()
     for p in retrieved_parents:
@@ -511,7 +513,8 @@ def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) 
         if src:
             valid_sources.add((src, page))
 
-    citation_pattern = re.compile(r"\[([^,\[\]]+?),\s*p\.?\s*(\d+)\]", re.IGNORECASE)
+    # Match both [filename, p.X] and 【filename, p.X】 formats
+    citation_pattern = re.compile(r"[\[【]([^,\[\]【】]+?),\s*p\.?\s*(\d+)[\]】]", re.IGNORECASE)
 
     def _check_match(match: re.Match) -> str:
         full_citation = match.group(0)
@@ -522,7 +525,8 @@ def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) 
             page_num = -1
 
         if (filename, page_num) in valid_sources:
-            return full_citation
+            # Normalize to standard [filename, p.X] format
+            return f"[{filename}, p.{page_num}]"
 
         logger.warning(f"[verify_citations] Removing invalid citation not in retrieved metadata: {full_citation}")
         return ""
@@ -625,19 +629,19 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         "ANSWER:"
     )
 
-    llm = get_llm(model_type="main", temperature=0.0, max_tokens=1500)
-
-    @llm_retry
-    def _invoke_generator():
-        return llm.invoke([
-            SystemMessage(content=system_instruction),
-            HumanMessage(content=user_prompt)
-        ])
+    messages = [
+        {"role": "system", "content": system_instruction},
+        {"role": "human", "content": user_prompt},
+    ]
 
     try:
-        # Increment counter ONCE per logical node invocation
-        llm_tracker.increment("generate_node")
-        response = _invoke_generator()
+        response = gateway_invoke(
+            messages=messages,
+            model_type="main",
+            temperature=0.0,
+            max_tokens=1500,
+            node_name="generate_node",
+        )
         answer_text = verify_citations(response.content.strip(), relevant_parents)
         # Partial answer note when at least one sub-query is sufficient but others could not be found
         if not baseline and insufficient_items:

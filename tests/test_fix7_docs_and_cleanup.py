@@ -37,7 +37,7 @@ class TestDocsAndCleanup(unittest.TestCase):
     def test_no_dead_code_in_python_files(self):
         dead_symbols = ["RefineOutput", "refined_context", "allow_only_1_reframe", "doc_hashes"]
         for py_file in BASE_DIR.rglob("*.py"):
-            if any(part in {".venv", "data", "data_eval", "__pycache__", ".git"} for part in py_file.parts):
+            if any(part in {".venv", "venv", "data", "data_eval", "__pycache__", ".git"} for part in py_file.parts):
                 continue
             if py_file.name == "test_fix7_docs_and_cleanup.py":
                 continue
