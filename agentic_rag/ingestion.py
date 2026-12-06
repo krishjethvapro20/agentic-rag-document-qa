@@ -5,6 +5,7 @@ Loads documents (.pdf and .txt), executes hierarchical Parent-Child chunking,
 indexes child chunk vectors into Qdrant, and stores parent texts in SQLite.
 """
 
+import re
 import uuid
 import hashlib
 import logging
@@ -39,6 +40,57 @@ logger = logging.getLogger("agentic_rag.ingestion")
 def compute_doc_id(file_bytes: bytes) -> str:
     """Computes a deterministic SHA-256 hash of document binary content for idempotent indexing."""
     return hashlib.sha256(file_bytes).hexdigest()
+
+
+_DATE_TOKEN_RE = re.compile(r"(?:^|[_\-\s.])(\d{4}[-_]\d{2}[-_]\d{2})(?=$|[_\-\s.])")
+_VERSION_TOKEN_RE = re.compile(
+    r"(?:^|[_\-\s.])(?:version[_\-\s]?|rev[_\-\s]?|v)(\d+)(?=$|[_\-\s.])",
+    re.IGNORECASE,
+)
+
+
+def parse_version_metadata(filename: str, existing_max_version: int = 0) -> Dict[str, Any]:
+    """
+    Extracts doc_family, version, and optional effective_date from a filename.
+    - Explicit tokens supported: vN, revN, version_N (word/separator-bounded).
+    - Date tokens (YYYY-MM-DD / YYYY_MM_DD) are parsed as effective_date; date-only
+      filenames without an explicit version token retain their date in doc_family so
+      they are not auto-superseded.
+    - Falls back to existing_max_version + 1 when no explicit version token is present.
+    """
+    stem = Path(filename).stem
+
+    # 1. Extract optional effective_date
+    effective_date: Optional[str] = None
+    date_match = _DATE_TOKEN_RE.search(stem)
+    if date_match:
+        effective_date = date_match.group(1).replace("_", "-")
+
+    # 2. Extract explicit version token
+    version_match = _VERSION_TOKEN_RE.search(stem)
+    if version_match:
+        version = int(version_match.group(1))
+        has_explicit_version = True
+        family_stem = _VERSION_TOKEN_RE.sub("", stem)
+        # Strip date token only when an explicit version token is present
+        if date_match:
+            family_stem = _DATE_TOKEN_RE.sub("", family_stem)
+    else:
+        version = max(0, int(existing_max_version)) + 1
+        has_explicit_version = False
+        family_stem = stem
+
+    # 3. Normalize doc_family (lowercase, underscores for separators)
+    doc_family = re.sub(r"[\s\-_]+", "_", family_stem).strip("_").lower()
+    if not doc_family:
+        doc_family = re.sub(r"[\s\-_]+", "_", stem).strip("_").lower() or "document"
+
+    return {
+        "doc_family": doc_family,
+        "version": version,
+        "effective_date": effective_date,
+        "has_explicit_version": has_explicit_version,
+    }
 
 
 def load_document(file_path: str) -> List[Document]:
