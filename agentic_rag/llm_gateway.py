@@ -5,6 +5,7 @@ import os
 import json
 import hashlib
 import logging
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -12,7 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple, Type, Callable
 from abc import ABC, abstractmethod
 
 import sqlite3
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type, before_sleep_log
+from tenacity import retry, stop_after_attempt, wait_exponential, before_sleep_log
 
 from agentic_rag.config import (
     GROQ_FAST_MODEL,
@@ -20,6 +21,7 @@ from agentic_rag.config import (
     GEMINI_FAST_MODEL,
     GEMINI_MAIN_MODEL,
     LLM_PROVIDER,
+    llm_tracker,
 )
 
 logger = logging.getLogger("agentic_rag.llm_gateway")
@@ -79,6 +81,102 @@ def get_fallback_chain() -> List[str]:
 def get_cache_db_path() -> str:
     data_dir = os.getenv("DATA_DIR", "data")
     return os.path.join(data_dir, "llm_cache.sqlite")
+
+
+# =====================================================================
+# Retry & HTTP error classification
+# =====================================================================
+
+def _timeout_exception_types() -> Tuple[type, ...]:
+    """Timeout exception types across the HTTP clients the providers may use."""
+    types = [TimeoutError]
+    try:
+        import asyncio  # noqa: WPS433
+        types.append(asyncio.TimeoutError)
+    except Exception:
+        pass
+    try:
+        import httpx  # noqa: WPS433
+        types.append(httpx.TimeoutException)
+    except Exception:
+        pass
+    try:
+        import requests  # noqa: WPS433
+        types.append(requests.exceptions.Timeout)
+    except Exception:
+        pass
+    return tuple(types)
+
+
+_TIMEOUT_TYPES = _timeout_exception_types()
+
+
+def _is_timeout(exc: BaseException) -> bool:
+    return isinstance(exc, _TIMEOUT_TYPES)
+
+
+def _extract_status_code(exc: BaseException) -> Optional[int]:
+    """Best-effort extraction of an HTTP status code from a provider exception."""
+    for attr in ("status_code", "code"):
+        value = getattr(exc, attr, None)
+        if value is not None:
+            try:
+                return int(value)
+            except (TypeError, ValueError):
+                pass
+    response = getattr(exc, "response", None)
+    if response is not None:
+        value = getattr(response, "status_code", None)
+        if value is not None:
+            try:
+                return int(value)
+            except (TypeError, ValueError):
+                pass
+    return None
+
+
+def _extract_retry_after(exc: BaseException) -> Optional[float]:
+    """Read retry-after seconds from a 429 response header, if present."""
+    response = getattr(exc, "response", None)
+    headers = getattr(response, "headers", None) if response is not None else None
+    if headers is None:
+        headers = getattr(exc, "headers", None)
+    if headers:
+        for key in ("retry-after", "Retry-After"):
+            try:
+                value = headers.get(key)
+            except (AttributeError, KeyError):
+                continue
+            if value is not None:
+                try:
+                    return float(value)
+                except (TypeError, ValueError):
+                    return None
+    return None
+
+
+def _should_retry(retry_state) -> bool:
+    """Retry only on HTTP 429, 5xx, and timeouts. Never on auth or validation errors."""
+    exc = retry_state.outcome.exception()
+    if exc is None:
+        return False
+    if _is_timeout(exc):
+        return True
+    status = _extract_status_code(exc)
+    if status is None:
+        return False
+    return status == 429 or 500 <= status < 600
+
+
+def _wait_for_retry(retry_state) -> float:
+    """On 429, honor the retry-after header (cap 15s); otherwise exponential backoff."""
+    exc = retry_state.outcome.exception()
+    retry_after = _extract_retry_after(exc) if exc is not None else None
+    if retry_after is not None:
+        wait = min(max(retry_after, 0.0), 15.0)
+        logger.info(f"[429 RATE LIMIT] retry-after header: waiting {wait:.1f}s (capped at 15s)")
+        return wait
+    return wait_exponential(multiplier=1, min=2, max=15)(retry_state)
 
 
 # =====================================================================
@@ -465,6 +563,8 @@ class LLMGateway:
         self.daily_cap = daily_cap or DailyCallCap(get_daily_call_cap(), get_cache_db_path())
         self.fake_llm = fake_llm
         self._providers: Dict[str, LLMProvider] = {}
+        self._cache_hits = 0
+        self._stats_lock = threading.Lock()
         self._init_providers()
 
     def _init_providers(self):
@@ -501,13 +601,16 @@ class LLMGateway:
         max_tokens: int,
         structured_output: Optional[Type] = None,
     ) -> Any:
-        """Invoke with tenacity retry that parses 429 retry-after."""
+        """Invoke with tenacity retry: only HTTP 429, 5xx, and timeouts are retried.
+        Auth errors (401/403) and validation errors (400/422) are not retried so they
+        fall straight through to the next provider in the fallback chain.
+        """
 
         @retry(
             reraise=True,
             stop=stop_after_attempt(3),
-            wait=wait_exponential(multiplier=1, min=2, max=15),
-            retry=retry_if_exception_type(Exception),
+            wait=_wait_for_retry,
+            retry=_should_retry,
             before_sleep=before_sleep_log(logger, logging.WARNING),
         )
         def _invoke():
@@ -538,22 +641,28 @@ class LLMGateway:
 
         # Check logical call budget
         self.budget.increment_logical()
+        # Count one logical call per gateway invocation (cache hits included).
+        llm_tracker.increment(node_name)
 
         # Determine provider chain
         fallback_chain = get_fallback_chain()
         if self.fake_llm:
             fallback_chain = ["fake"]
 
-        # Build cache key
+        # Cache lookup uses the primary provider's key (fast path; the common case
+        # is that the primary provider answers).
         primary_provider = fallback_chain[0]
-        model_name = self._get_model_name(primary_provider, model_type)
-        cache_key = make_cache_key(primary_provider, model_name, temperature, messages, structured_output.__name__ if structured_output else None)
+        primary_model_name = self._get_model_name(primary_provider, model_type)
+        cache_key = make_cache_key(primary_provider, primary_model_name, temperature, messages,
+                                   structured_output.__name__ if structured_output else None)
 
         # Cache lookup
         if is_llm_cache_enabled() and not is_llm_cache_bypass():
             cached = self.cache.get(cache_key)
             if cached is not None:
-                logger.info(f"[LLM CACHE HIT] {node_name} | provider={primary_provider} model={model_name}")
+                with self._stats_lock:
+                    self._cache_hits += 1
+                logger.info(f"[LLM CACHE HIT] {node_name} | provider={primary_provider} model={primary_model_name}")
                 try:
                     data = json.loads(cached)
                     if structured_output and hasattr(structured_output, "model_validate"):
@@ -582,17 +691,21 @@ class LLMGateway:
                     provider, messages, model_name, temperature, max_tokens, structured_output
                 )
 
-                # Cache successful response
+                # Cache successful response under the provider that actually answered,
+                # so a fallback answer is not stored under the primary provider's key.
                 if is_llm_cache_enabled() and not is_llm_cache_bypass():
+                    answer_model_name = self._get_model_name(provider_name, model_type)
+                    answer_cache_key = make_cache_key(provider_name, answer_model_name, temperature, messages,
+                                                      structured_output.__name__ if structured_output else None)
                     if hasattr(response, "model_dump_json"):
                         # Pydantic model
-                        self.cache.set(cache_key, provider_name, model_name, response.model_dump_json())
+                        self.cache.set(answer_cache_key, provider_name, model_name, response.model_dump_json())
                     elif hasattr(response, "content"):
                         # LangChain message
-                        self.cache.set(cache_key, provider_name, model_name, json.dumps({"content": response.content}))
+                        self.cache.set(answer_cache_key, provider_name, model_name, json.dumps({"content": response.content}))
                     else:
                         # Structured output or other
-                        self.cache.set(cache_key, provider_name, model_name, json.dumps(response, default=str))
+                        self.cache.set(answer_cache_key, provider_name, model_name, json.dumps(response, default=str))
 
                 logger.info(f"[LLM SUCCESS] {node_name} | provider={provider_name} answered")
                 return response
@@ -607,9 +720,12 @@ class LLMGateway:
         raise AllProvidersExhausted(f"All providers failed. Last error: {last_error}")
 
     def get_stats(self) -> Dict[str, Any]:
+        with self._stats_lock:
+            cache_hits = self._cache_hits
         return {
             "logical_calls": self.budget.get_logical_count(),
             "provider_attempts": self.budget.get_provider_attempts(),
+            "cache_hits": cache_hits,
             "cache_enabled": is_llm_cache_enabled(),
             "cache_bypass": is_llm_cache_bypass(),
         }

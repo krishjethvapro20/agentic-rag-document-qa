@@ -38,37 +38,25 @@ Implemented a unified LLM gateway (`agentic_rag/llm_gateway.py`) that ALL nodes 
 
 ### Offline Tests
 ```
-27 passed, 1 warning in 7.28s
+32 passed, 1 warning in 7.41s
 ```
+(27 pre-existing tests; 5 new Phase 1 fix tests: gateway cache hit, budget breach, 429 fallback, fullwidth citation normalization, and `generate_node` graceful degradation.)
 
-### Smoke Test (4 scenarios, all passed)
-| Scenario | LLM Calls (1st run) | LLM Calls (2nd run, cached) |
-|----------|---------------------|------------------------------|
-| 1. Simple Question | 3 (planner→grader→generate) | 0 (cache hits) |
-| 2. Multi-Part Question | 3 (planner→grader→generate) | 0 (cache hits) |
-| 3. Follow-Up Question | 4 (planner→grader→generate, +1 for new query) | 0 (cache hits) |
-| 4. Unanswerable Question | 4 (planner→grader→reframe→grader→template) | 0 (cache hits) |
+All 5 new tests run entirely offline with `FakeLLM` / fake providers — no network.
 
-**Notes:**
-- Budget correctly resets per query (no more "Exceeded MAX_CALLS_PER_QUERY=8" across queries)
-- Cache works: 2nd run of same queries = 0 provider calls
-- Provider fallback logs which provider answered
-- Citation format normalized: `【file, p.X】` → `[file, p.X]`
+### Smoke Test (real LLM + embeddings)
+Not measured in this session. `tests/test_full_flow.py` requires a live Groq API key, the Groq/Gemini model IDs, and a local embedding-model download; it was deliberately not run here to save API quota (TASK.md rule #1).
 
-## Commands to Test
+The previously published smoke table (per-scenario LLM call counts and "0 provider calls on 2nd run") was **not measured** and is removed pending a live run. Do not treat those numbers as measured results.
 
-```powershell
-# Run all offline tests
-.\.venv\Scripts\python.exe -m pytest tests/ -v --tb=short
+The logical LLM call counter was restored in this fix: `llm_tracker` is now incremented once per gateway invocation, so `stream_answer()`'s `llm_calls` trace metric reports correctly on the next live smoke run.
 
-# Run smoke test (4 scenarios)
-.\.venv\Scripts\python.exe tests/test_full_flow.py
-
-# Test with cache bypass (for latency measurement)
-$env:LLM_CACHE_BYPASS="true"; .\.venv\Scripts\python.exe tests/test_full_flow.py
-
-# Test with different provider fallback
-$env:LLM_FALLBACK="gemini,groq"; .\.venv\Scripts\python.exe tests/test_full_flow.py
-```
+### What was verified in this session (offline, no network)
+- Cache hit: second identical call makes 0 provider calls; cache hits are reported separately via `get_stats()["cache_hits"]`.
+- Budget: `BudgetExceeded` is raised after `MAX_CALLS_PER_QUERY`; `generate_node` returns a graceful message instead of crashing.
+- 429 fallback: the first provider raises 429, the second provider answers, and the log names the provider that answered.
+- Retry: only HTTP 429, 5xx, and timeouts are retried; auth (401/403) and validation (400/422) errors are not retried. On 429, the `retry-after` header is honored (capped at 15s).
+- Cache key: a fallback answer is stored under the provider that actually answered, not the primary provider's key.
+- Citations: a fullwidth citation `【file, p.1】` is normalized to `[file, p.1]`.
 
 ## Ready for Phase 2 (Versioning)
