@@ -80,6 +80,42 @@ class TestCitationVerification(unittest.TestCase):
         self.assertIn("hallucinated_paper.pdf", joined_logs)
         self.assertIn("quantum_computing.pdf, p.99", joined_logs)
 
+    def test_fullwidth_citation_normalized_to_standard(self):
+        state = {
+            "query": "Explain Shor's algorithm.",
+            "summary": "",
+            "sub_query_results": [
+                {"sub_query_id": "sq_0", "sub_query": "Explain Shor's algorithm.", "sufficient": True}
+            ],
+            "retrieval_results": [
+                {
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Explain Shor's algorithm.",
+                    "attempt": 0,
+                    "parents": [
+                        {
+                            "parent_id": "p1",
+                            "source": "quantum_computing.pdf",
+                            "page": 1,
+                            "text": "Shor's algorithm factors integers.",
+                            "is_relevant": True,
+                        }
+                    ],
+                }
+            ],
+        }
+
+        def fake_gateway_invoke(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+            return AIMessage(content="Answer 【quantum_computing.pdf, p.1】.")
+
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=fake_gateway_invoke):
+            out = generate_node(state)
+
+        ans = out["messages"][0].content
+        self.assertIn("[quantum_computing.pdf, p.1]", ans)
+        self.assertNotIn("【", ans)
+        self.assertNotIn("】", ans)
+
 
 if __name__ == "__main__":
     unittest.main()
