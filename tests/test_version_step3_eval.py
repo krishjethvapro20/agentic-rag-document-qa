@@ -171,6 +171,52 @@ class TestVersionStep3Scoring(unittest.TestCase):
                             f"Forbidden value '{val}' incorrectly found in v2 text for {pol}"
                         )
 
+    # --- ground_truth validation test ---
+
+    def test_ground_truth_numbers_appear_in_correct_version_text(self):
+        import json
+        import re
+        eval_path = BASE_DIR / "sample_docs_versioned" / "eval_set.json"
+        with open(eval_path, "r", encoding="utf-8") as f:
+            eval_set = json.load(f)
+
+        # Load v1 and v2 policy texts
+        v1_texts = {
+            "leave_policy": (BASE_DIR / "sample_docs_versioned" / "leave_policy_v1.txt").read_text(encoding="utf-8"),
+            "expense_policy": (BASE_DIR / "sample_docs_versioned" / "expense_policy_v1.txt").read_text(encoding="utf-8"),
+        }
+        v2_texts = {
+            "leave_policy": (BASE_DIR / "sample_docs_versioned" / "leave_policy_v2.txt").read_text(encoding="utf-8"),
+            "expense_policy": (BASE_DIR / "sample_docs_versioned" / "expense_policy_v2.txt").read_text(encoding="utf-8"),
+        }
+
+        for item in eval_set:
+            # Skip unanswerable questions (no expected_version)
+            expected_version = item.get("expected_version")
+            if expected_version is None:
+                continue
+
+            ground_truth = item.get("ground_truth", "")
+            if not ground_truth:
+                continue
+
+            # Extract numbers from ground_truth (including $ amounts, days, weeks, etc.)
+            numbers = re.findall(r'\$?\d+(?:\.\d+)?', ground_truth)
+            
+            for num in numbers:
+                # Check against all relevant policy texts for the expected version
+                found = False
+                for policy in ["leave_policy", "expense_policy"]:
+                    text = v2_texts[policy] if expected_version == 2 else v1_texts[policy]
+                    if num in text:
+                        found = True
+                        break
+                
+                self.assertTrue(
+                    found,
+                    f"Ground truth number '{num}' from question {item['id']} not found in any {expected_version} policy text"
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
