@@ -119,7 +119,7 @@ def compute_stale_answer_rate(answer: str, forbidden_values: List[str]) -> float
     for val in forbidden_values:
         if not val:
             continue
-        pattern = r"\b" + re.escape(val.strip().lower()) + r"\b"
+        pattern = r"(?<!\w)" + re.escape(val.strip().lower()) + r"(?!\w)"
         if re.search(pattern, answer_lower):
             return 1.0
     return 0.0
