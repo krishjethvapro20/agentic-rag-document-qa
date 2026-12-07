@@ -98,6 +98,79 @@ class TestVersionStep3Scoring(unittest.TestCase):
             compute_citation_version_correctness("p. [file.pdf, v2, p.3]", 2), 1.0
         )
 
+    # --- $ regex fix tests ---
+
+    def test_stale_answer_rate_dollar_sign_exact_match(self):
+        answer = "limit is $50 per day"
+        rate = compute_stale_answer_rate(answer, ["$50"])
+        self.assertEqual(rate, 1.0)
+
+    def test_stale_answer_rate_dollar_sign_no_partial_match(self):
+        answer = "limit is $500"
+        rate = compute_stale_answer_rate(answer, ["$50"])
+        self.assertEqual(rate, 0.0, "Partial match $50 inside $500 must not count")
+
+    def test_stale_answer_rate_no_match_unrelated(self):
+        answer = "see p.2"
+        rate = compute_stale_answer_rate(answer, ["2 weeks"])
+        self.assertEqual(rate, 0.0)
+
+    # --- eval_set.json validation test ---
+
+    def test_eval_set_structure_and_forbidden_values(self):
+        import json
+        eval_path = BASE_DIR / "sample_docs_versioned" / "eval_set.json"
+        with open(eval_path, "r", encoding="utf-8") as f:
+            eval_set = json.load(f)
+
+        # 20 questions
+        self.assertEqual(len(eval_set), 20)
+
+        # Category counts: 10 simple, 4 cross_doc, 4 historical, 2 unanswerable
+        cat_counts = {}
+        for item in eval_set:
+            cat = item.get("category")
+            cat_counts[cat] = cat_counts.get(cat, 0) + 1
+        self.assertEqual(cat_counts.get("simple", 0), 10)
+        self.assertEqual(cat_counts.get("cross_doc", 0), 4)
+        self.assertEqual(cat_counts.get("historical", 0), 4)
+        self.assertEqual(cat_counts.get("unanswerable", 0), 2)
+
+        # Load v1 and v2 policy texts
+        v1_texts = {
+            "leave_policy": (BASE_DIR / "sample_docs_versioned" / "leave_policy_v1.txt").read_text(encoding="utf-8"),
+            "expense_policy": (BASE_DIR / "sample_docs_versioned" / "expense_policy_v1.txt").read_text(encoding="utf-8"),
+        }
+        v2_texts = {
+            "leave_policy": (BASE_DIR / "sample_docs_versioned" / "leave_policy_v2.txt").read_text(encoding="utf-8"),
+            "expense_policy": (BASE_DIR / "sample_docs_versioned" / "expense_policy_v2.txt").read_text(encoding="utf-8"),
+        }
+
+        for item in eval_set:
+            forbidden = item.get("forbidden_v1_values", [])
+            if not forbidden:
+                continue
+
+            for val in forbidden:
+                # No bare numbers (must contain non-digit like $, days, weeks, etc.)
+                self.assertFalse(
+                    val.strip().isdigit(),
+                    f"Forbidden value '{val}' in question {item['id']} is a bare number"
+                )
+                # Appears in at least one v1 text
+                found_in_v1 = any(val in v1_texts[pol] for pol in v1_texts)
+                self.assertTrue(
+                    found_in_v1,
+                    f"Forbidden value '{val}' not found in any v1 text for question {item['id']}"
+                )
+                # Does NOT appear in the corresponding v2 text(s)
+                for pol in v1_texts:
+                    if val in v1_texts[pol]:
+                        self.assertNotIn(
+                            val, v2_texts[pol],
+                            f"Forbidden value '{val}' incorrectly found in v2 text for {pol}"
+                        )
+
 
 if __name__ == "__main__":
     unittest.main()
