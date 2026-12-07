@@ -233,6 +233,64 @@ class TestVersionStep2Stores(unittest.TestCase):
         self.assertEqual(versions[1], "current")
         self.assertEqual(versions[2], "superseded")
 
+    def test_sync_qdrant_payload_paginates_all_points(self):
+        # Store metadata for 5 docs in SQLite
+        for i in range(1, 6):
+            store_document_metadata(f"doc_{i}", f"policy_v{i}.txt", "policy", i, None, "current")
+        
+        # Upsert 5 Qdrant points WITHOUT doc_family/version/status
+        for i in range(1, 6):
+            self._upsert_point(f"doc_{i}", f"policy_v{i}.txt")
+        
+        # Sync with page_size=2 (should require 3 pages)
+        sync_qdrant_doc_payload(client=self.client, page_size=2)
+
+        # Verify all 5 points were repaired
+        scroll_result = self.client.scroll(
+            collection_name=QDRANT_COLLECTION_NAME,
+            limit=10,
+            with_payload=True,
+            with_vectors=False,
+        )
+        points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+        repaired_count = 0
+        for pt in points:
+            if pt.payload and pt.payload.get("doc_id", "").startswith("doc_"):
+                repaired_count += 1
+                self.assertEqual(pt.payload["doc_family"], "policy")
+                self.assertEqual(pt.payload["version"], int(pt.payload["doc_id"].split("_")[1]))
+                self.assertEqual(pt.payload["status"], "current")
+        self.assertEqual(repaired_count, 5, "All 5 points should be repaired despite pagination")
+
+    def test_migrate_repairs_wrong_status_in_qdrant(self):
+        # SQLite says "current", but Qdrant point has wrong status "superseded"
+        doc_id = "doc_wrong_status"
+        store_document_metadata(doc_id, "policy_v2.txt", "policy", 2, None, "current")
+        self._store_parent(doc_id, "policy_v2.txt", parent_id="p_wrong")
+        
+        # Upsert Qdrant point with WRONG status (superseded instead of current)
+        self._upsert_point(doc_id, "policy_v2.txt", "policy", 2, "superseded")
+
+        # Run migration - should repair the wrong status
+        migrate_version_metadata(client=self.client)
+
+        # Verify Qdrant payload was corrected to "current"
+        scroll_result = self.client.scroll(
+            collection_name=QDRANT_COLLECTION_NAME,
+            limit=10,
+            with_payload=True,
+            with_vectors=False,
+        )
+        points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+        for pt in points:
+            if pt.payload and pt.payload.get("doc_id") == doc_id:
+                self.assertEqual(pt.payload["status"], "current", 
+                    "Wrong status 'superseded' in Qdrant should be repaired to 'current'")
+                self.assertEqual(pt.payload["version"], 2)
+                self.assertEqual(pt.payload["doc_family"], "policy")
+                return
+        self.fail("Point not found in Qdrant after migration")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -297,10 +297,11 @@ def migrate_version_metadata(client: Optional[QdrantClient] = None) -> None:
     sync_qdrant_doc_payload(client)
 
 
-def sync_qdrant_doc_payload(client: Optional[QdrantClient] = None) -> None:
+def sync_qdrant_doc_payload(client: Optional[QdrantClient] = None, page_size: int = 1000) -> None:
     """
     Scroll Qdrant points and repair any point whose doc_family, version, or status
     is missing or out of sync with the SQLite documents table. Completely idempotent.
+    Paginates through all points using scroll offset.
     """
     if client is None:
         client = get_qdrant_client()
@@ -310,47 +311,57 @@ def sync_qdrant_doc_payload(client: Optional[QdrantClient] = None) -> None:
         return
 
     try:
-        scroll_result = client.scroll(
-            collection_name=QDRANT_COLLECTION_NAME,
-            limit=1000,
-            with_payload=True,
-            with_vectors=False,
-        )
-        points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+        offset = None
+        updates = []
+        while True:
+            scroll_result = client.scroll(
+                collection_name=QDRANT_COLLECTION_NAME,
+                limit=page_size,
+                offset=offset,
+                with_payload=True,
+                with_vectors=False,
+            )
+            points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+            if not points:
+                break
+
+            for pt in points:
+                payload = pt.payload or {}
+                doc_id = payload.get("doc_id")
+                if not doc_id or doc_id not in docs_by_id:
+                    continue
+                meta = docs_by_id[doc_id]
+                needs_update = False
+                new_payload = dict(payload)
+                if new_payload.get("doc_family") != meta["doc_family"]:
+                    new_payload["doc_family"] = meta["doc_family"]
+                    needs_update = True
+                if new_payload.get("version") != meta["version"]:
+                    new_payload["version"] = meta["version"]
+                    needs_update = True
+                if new_payload.get("status") != meta["status"]:
+                    new_payload["status"] = meta["status"]
+                    needs_update = True
+                if needs_update:
+                    updates.append((str(pt.id), new_payload))
+
+            offset = scroll_result[1] if isinstance(scroll_result, tuple) else scroll_result.next_page_offset
+            if offset is None:
+                break
+
+        for point_id, payload in updates:
+            try:
+                client.set_payload(
+                    collection_name=QDRANT_COLLECTION_NAME,
+                    payload=payload,
+                    points=[point_id],
+                )
+            except Exception as e:
+                logger.warning(f"Failed to sync payload for point {point_id}: {e}")
+
     except Exception as e:
         logger.warning(f"Could not scroll Qdrant collection for payload sync: {e}")
         return
-
-    updates = []
-    for pt in points:
-        payload = pt.payload or {}
-        doc_id = payload.get("doc_id")
-        if not doc_id or doc_id not in docs_by_id:
-            continue
-        meta = docs_by_id[doc_id]
-        needs_update = False
-        new_payload = dict(payload)
-        if new_payload.get("doc_family") != meta["doc_family"]:
-            new_payload["doc_family"] = meta["doc_family"]
-            needs_update = True
-        if new_payload.get("version") != meta["version"]:
-            new_payload["version"] = meta["version"]
-            needs_update = True
-        if new_payload.get("status") != meta["status"]:
-            new_payload["status"] = meta["status"]
-            needs_update = True
-        if needs_update:
-            updates.append((str(pt.id), new_payload))
-
-    for point_id, payload in updates:
-        try:
-            client.set_payload(
-                collection_name=QDRANT_COLLECTION_NAME,
-                payload=payload,
-                points=[point_id],
-            )
-        except Exception as e:
-            logger.warning(f"Failed to sync payload for point {point_id}: {e}")
 
 
 def sync_qdrant_doc_payload_for_doc(client: QdrantClient, doc_id: str) -> None:
