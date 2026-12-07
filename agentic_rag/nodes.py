@@ -513,8 +513,9 @@ def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) 
         if src:
             valid_sources.add((src, page))
 
-    # Match both [filename, p.X] and 【filename, p.X】 formats
-    citation_pattern = re.compile(r"[\[【]([^,\[\]【】]+?),\s*p\.?\s*(\d+)[\]】]", re.IGNORECASE)
+    # Match both [filename, p.X] and 【filename, p.X】 formats,
+    # tolerating optional whitespace inside the brackets.
+    citation_pattern = re.compile(r"[\[【]\s*([^,\[\]【】]+?),\s*p\.?\s*(\d+)\s*[\]】]", re.IGNORECASE)
 
     def _check_match(match: re.Match) -> str:
         full_citation = match.group(0)

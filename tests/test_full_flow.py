@@ -29,7 +29,7 @@ from agentic_rag.ingestion import index_document
 from agentic_rag.stores import get_indexed_docs
 from agentic_rag.graph import stream_answer
 
-CITATION_PATTERN = re.compile(r"\[[^,\[\]]+?,\s*p\.?\s*\d+\]", re.IGNORECASE)
+CITATION_PATTERN = re.compile(r"\[\s*[^,\[\]]+?,\s*p\.?\s*\d+\s*\]", re.IGNORECASE)
 REFUSAL_TEMPLATE = (
     "I could not find enough information in the uploaded documents to answer this question. "
     "You can try rephrasing it or uploading a more relevant document."

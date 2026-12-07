@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from langchain_core.messages import AIMessage
 from agentic_rag.ingestion import load_document
-from agentic_rag.nodes import generate_node
+from agentic_rag.nodes import generate_node, verify_citations
 
 
 class TestCitationVerification(unittest.TestCase):
@@ -115,6 +115,40 @@ class TestCitationVerification(unittest.TestCase):
         self.assertIn("[quantum_computing.pdf, p.1]", ans)
         self.assertNotIn("【", ans)
         self.assertNotIn("】", ans)
+
+    def test_valid_spaced_citation_normalized(self):
+        parents = [
+            {
+                "parent_id": "p1",
+                "source": "machine_learning_systems.pdf",
+                "page": 1,
+                "text": "ML systems design.",
+                "is_relevant": True,
+            }
+        ]
+        ans = verify_citations("Result [ machine_learning_systems.pdf, p.1 ].", parents)
+        self.assertIn("[machine_learning_systems.pdf, p.1]", ans)
+        self.assertNotIn("[ machine_learning_systems.pdf, p.1 ]", ans)
+        ans_fullwidth = verify_citations("Result 【 machine_learning_systems.pdf, p.1 】.", parents)
+        self.assertIn("[machine_learning_systems.pdf, p.1]", ans_fullwidth)
+        self.assertNotIn("【", ans_fullwidth)
+        self.assertNotIn("】", ans_fullwidth)
+
+    def test_fake_spaced_citation_removed(self):
+        parents = [
+            {
+                "parent_id": "p1",
+                "source": "machine_learning_systems.pdf",
+                "page": 1,
+                "text": "ML systems design.",
+                "is_relevant": True,
+            }
+        ]
+        ans = verify_citations("Result [ fake_paper.pdf, p.9 ].", parents)
+        self.assertNotIn("[ fake_paper.pdf, p.9 ]", ans)
+        self.assertNotIn("fake_paper", ans)
+        ans_fullwidth = verify_citations("Result 【 fake_paper.pdf, p.9 】.", parents)
+        self.assertNotIn("fake_paper", ans_fullwidth)
 
 
 if __name__ == "__main__":
