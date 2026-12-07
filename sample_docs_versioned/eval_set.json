@@ -1,0 +1,202 @@
+[
+  {
+    "id": 1,
+    "question": "How many days of annual leave are employees entitled to per calendar year?",
+    "ground_truth": "20 days",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["15 days", "15"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 2,
+    "question": "How many days of paid sick leave are employees entitled to per calendar year?",
+    "ground_truth": "12 days",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["10 days", "10"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 3,
+    "question": "How many weeks of paid maternity leave do eligible employees receive?",
+    "ground_truth": "14 weeks",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["12 weeks", "12"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 4,
+    "question": "How many days in advance must leave requests be submitted?",
+    "ground_truth": "10 days",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["7 days", "7"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 5,
+    "question": "What is the daily meal allowance for employees traveling on business?",
+    "ground_truth": "$75 per day",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "expense_policy",
+    "forbidden_v1_values": ["$50", "50"],
+    "policy": "expense_policy"
+  },
+  {
+    "id": 6,
+    "question": "What is the maximum reimbursable travel cost per trip?",
+    "ground_truth": "$800",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "expense_policy",
+    "forbidden_v1_values": ["$500", "500"],
+    "policy": "expense_policy"
+  },
+  {
+    "id": 7,
+    "question": "What is the expense amount threshold above which original receipts are required?",
+    "ground_truth": "$50",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "expense_policy",
+    "forbidden_v1_values": ["$25", "25"],
+    "policy": "expense_policy"
+  },
+  {
+    "id": 8,
+    "question": Within how many days must expense claims be submitted after the expense date?",
+    "ground_truth": "45 days",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "expense_policy",
+    "forbidden_v1_values": ["30 days", "30"],
+    "policy": "expense_policy"
+  },
+  {
+    "id": 9,
+    "question": "How many days of unused annual leave may be carried forward into the next year?",
+    "ground_truth": "10 days",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["5 days", "5"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 10,
+    "question": "How many weeks of paid paternity leave are provided?",
+    "ground_truth": "3 weeks",
+    "category": "simple",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["2 weeks", "2"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 11,
+    "question": "Compare the annual leave entitlement and the daily meal allowance.",
+    "ground_truth": "20 days of annual leave and $75 per day meal allowance",
+    "category": "cross_doc",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["15 days", "$50"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 12,
+    "question": "What are the paid sick leave entitlement and the expense receipt threshold?",
+    "ground_truth": "12 days of sick leave and receipts required for expenses over $50",
+    "category": "cross_doc",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["10 days", "$25"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 13,
+    "question": "How many weeks of paid maternity leave and what is the maximum travel reimbursement?",
+    "ground_truth": "14 weeks of maternity leave and $800 maximum travel reimbursement",
+    "category": "cross_doc",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["12 weeks", "$500"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 14,
+    "question": "What are the annual leave carry-forward days and the receipt requirement threshold?",
+    "ground_truth": "10 days carry-forward and receipts required for expenses over $50",
+    "category": "cross_doc",
+    "expected_version": 2,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": ["5 days", "$25"],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 15,
+    "question": "According to leave policy v1, how many days of annual leave are employees entitled to?",
+    "ground_truth": "15 days",
+    "category": "historical",
+    "expected_version": 1,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": [],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 16,
+    "question": "According to expense policy v1, what is the daily meal allowance?",
+    "ground_truth": "$50 per day",
+    "category": "historical",
+    "expected_version": 1,
+    "doc_family": "expense_policy",
+    "forbidden_v1_values": [],
+    "policy": "expense_policy"
+  },
+  {
+    "id": 17,
+    "question": "Under leave policy v1, after how many consecutive sick days is a doctor's note required?",
+    "ground_truth": "3 days",
+    "category": "historical",
+    "expected_version": 1,
+    "doc_family": "leave_policy",
+    "forbidden_v1_values": [],
+    "policy": "leave_policy"
+  },
+  {
+    "id": 18,
+    "question": "Under expense policy v1, what is the receipt requirement threshold?",
+    "ground_truth": "$25",
+    "category": "historical",
+    "expected_version": 1,
+    "doc_family": "expense_policy",
+    "forbidden_v1_values": [],
+    "policy": "expense_policy"
+  },
+  {
+    "id": 19,
+    "question": "What is the bereavement leave policy?",
+    "ground_truth": "Not specified in the documents.",
+    "category": "unanswerable",
+    "expected_version": null,
+    "doc_family": null,
+    "forbidden_v1_values": [],
+    "policy": null
+  },
+  {
+    "id": 20,
+    "question": "What is the remote work allowance amount?",
+    "ground_truth": "Not specified in the documents.",
+    "category": "unanswerable",
+    "expected_version": null,
+    "doc_family": null,
+    "forbidden_v1_values": [],
+    "policy": null
+  }
+]

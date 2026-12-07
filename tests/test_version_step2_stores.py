@@ -1,0 +1,238 @@
+"""Offline unit tests for Step 2: SQLite documents table, idempotent migration,
+Qdrant payload sync/repair, status helpers, and delete_document with promotion.
+
+Uses a temp DATA_DIR and real local Qdrant (no embeddings needed; points are
+upserted with dummy 384-d vectors). No network, no real LLM calls.
+"""
+
+import os
+import shutil
+import tempfile
+import uuid
+import unittest
+from unittest.mock import patch
+
+from qdrant_client.http import models
+
+from agentic_rag.stores import (
+    init_db,
+    migrate_version_metadata,
+    sync_qdrant_doc_payload,
+    store_document_metadata,
+    get_max_version_for_family,
+    get_doc_by_family_version,
+    get_docs_by_family,
+    mark_family_superseded,
+    mark_doc_status,
+    delete_document,
+    get_indexed_docs,
+    close_qdrant,
+    get_qdrant_client,
+    QDRANT_COLLECTION_NAME,
+)
+from agentic_rag.config import get_sqlite_path, get_data_dir
+
+
+class TestVersionStep2Stores(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp(prefix="step2_stores_")
+        self.environ_patch = patch.dict(os.environ, {"DATA_DIR": self.tmpdir})
+        self.environ_patch.start()
+        close_qdrant()
+        init_db()
+        self.client = get_qdrant_client()
+
+    def tearDown(self):
+        close_qdrant()
+        self.environ_patch.stop()
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def _upsert_point(self, doc_id, source, doc_family=None, version=None, status=None):
+        point_id = str(uuid.uuid4())
+        payload = {
+            "child_id": str(uuid.uuid4()),
+            "parent_id": str(uuid.uuid4()),
+            "doc_id": doc_id,
+            "source": source,
+            "page": 1,
+            "text": "sample text",
+        }
+        if doc_family is not None:
+            payload["doc_family"] = doc_family
+        if version is not None:
+            payload["version"] = version
+        if status is not None:
+            payload["status"] = status
+        self.client.upsert(
+            collection_name=QDRANT_COLLECTION_NAME,
+            points=[
+                models.PointStruct(
+                    id=point_id,
+                    vector=[0.0] * 384,
+                    payload=payload,
+                )
+            ],
+            wait=True,
+        )
+        return point_id
+
+    def _store_parent(self, doc_id, source, parent_id="p1", page=1, text="text"):
+        from agentic_rag.stores import store_parents
+        store_parents([
+            {
+                "parent_id": parent_id,
+                "doc_id": doc_id,
+                "source": source,
+                "page": page,
+                "text": text,
+            }
+        ])
+
+    def test_init_creates_documents_table(self):
+        import sqlite3
+        from agentic_rag.stores import get_sqlite_conn
+        with get_sqlite_conn() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='documents'"
+            )
+            self.assertIsNotNone(cur.fetchone())
+            cur.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='documents'"
+            )
+            sql = cur.fetchone()[0]
+            self.assertIn("UNIQUE(doc_family, version)", sql)
+
+    def test_migrate_backfills_parents_as_v1_current(self):
+        # Insert a parent with doc_id not in documents (simulating legacy data)
+        doc_id = "legacy_skybasket_hash"
+        self._store_parent(doc_id, "skybasket_handbook.pdf", parent_id="p_legacy")
+
+        migrate_version_metadata(client=self.client)
+
+        doc = get_doc_by_family_version("skybasket_handbook", 1)
+        self.assertIsNotNone(doc)
+        self.assertEqual(doc["doc_id"], doc_id)
+        self.assertEqual(doc["source"], "skybasket_handbook.pdf")
+        self.assertEqual(doc["doc_family"], "skybasket_handbook")
+        self.assertEqual(doc["version"], 1)
+        self.assertEqual(doc["status"], "current")
+
+    def test_migrate_is_idempotent(self):
+        doc_id = "legacy_skybasket_hash"
+        self._store_parent(doc_id, "skybasket_handbook.pdf", parent_id="p_legacy")
+
+        migrate_version_metadata(client=self.client)
+        migrate_version_metadata(client=self.client)
+        migrate_version_metadata(client=self.client)
+
+        # Should still be exactly one document row
+        docs = get_docs_by_family("skybasket_handbook")
+        self.assertEqual(len(docs), 1)
+        self.assertEqual(docs[0]["version"], 1)
+        self.assertEqual(docs[0]["status"], "current")
+
+    def test_sync_qdrant_payload_repairs_missing_fields(self):
+        doc_id = "doc_sync_test"
+        # Store metadata in SQLite first
+        store_document_metadata(doc_id, "handbook_v2.pdf", "handbook", 2, None, "current")
+        # Upsert Qdrant point WITHOUT doc_family/version/status (mismatched/missing)
+        self._upsert_point(doc_id, "handbook_v2.pdf")
+
+        sync_qdrant_doc_payload(client=self.client)
+
+        # Scroll back and verify payload was repaired
+        scroll_result = self.client.scroll(
+            collection_name=QDRANT_COLLECTION_NAME,
+            limit=10,
+            with_payload=True,
+            with_vectors=False,
+        )
+        points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+        found = False
+        for pt in points:
+            if pt.payload and pt.payload.get("doc_id") == doc_id:
+                found = True
+                self.assertEqual(pt.payload["doc_family"], "handbook")
+                self.assertEqual(pt.payload["version"], 2)
+                self.assertEqual(pt.payload["status"], "current")
+        self.assertTrue(found, f"Point for {doc_id} not found in Qdrant after sync")
+
+    def test_store_and_get_metadata(self):
+        store_document_metadata("doc_a", "leave_policy_v1.txt", "leave_policy", 1, None, "current")
+        store_document_metadata("doc_b", "leave_policy_v2.txt", "leave_policy", 2, None, "current")
+
+        self.assertEqual(get_max_version_for_family("leave_policy"), 2)
+        doc = get_doc_by_family_version("leave_policy", 1)
+        self.assertEqual(doc["doc_id"], "doc_a")
+        self.assertEqual(doc["status"], "current")
+
+    def test_mark_family_superseded(self):
+        store_document_metadata("doc_a", "leave_policy_v1.txt", "leave_policy", 1, None, "current")
+        store_document_metadata("doc_b", "leave_policy_v2.txt", "leave_policy", 2, None, "current")
+
+        mark_family_superseded("leave_policy")
+
+        docs = get_docs_by_family("leave_policy")
+        for d in docs:
+            self.assertEqual(d["status"], "superseded")
+
+    def test_mark_doc_status(self):
+        store_document_metadata("doc_a", "leave_policy_v1.txt", "leave_policy", 1, None, "current")
+        mark_doc_status("doc_a", "superseded")
+        doc = get_doc_by_family_version("leave_policy", 1)
+        self.assertEqual(doc["status"], "superseded")
+
+    def test_delete_document_promotes_highest_remaining(self):
+        # v1 is superseded, v2 is current (realistic state after v2 upload)
+        store_document_metadata("doc_v1", "leave_policy_v1.txt", "leave_policy", 1, None, "superseded")
+        store_document_metadata("doc_v2", "leave_policy_v2.txt", "leave_policy", 2, None, "current")
+        self._store_parent("doc_v1", "leave_policy_v1.txt", parent_id="p_v1")
+        self._store_parent("doc_v2", "leave_policy_v2.txt", parent_id="p_v2")
+        self._upsert_point("doc_v1", "leave_policy_v1.txt", "leave_policy", 1, "superseded")
+        self._upsert_point("doc_v2", "leave_policy_v2.txt", "leave_policy", 2, "current")
+
+        # Delete v2 (current) -> v1 should be promoted to current
+        result = delete_document("doc_v2")
+        self.assertEqual(result["status"], "deleted")
+        self.assertIsNotNone(result["promoted"])
+        self.assertEqual(result["promoted"]["doc_id"], "doc_v1")
+
+        doc_v1 = get_doc_by_family_version("leave_policy", 1)
+        self.assertEqual(doc_v1["status"], "current")
+
+        # v2 should be gone
+        doc_v2 = get_doc_by_family_version("leave_policy", 2)
+        self.assertIsNone(doc_v2)
+
+    def test_delete_document_when_no_remaining(self):
+        store_document_metadata("doc_v1", "leave_policy_v1.txt", "leave_policy", 1, None, "current")
+        self._store_parent("doc_v1", "leave_policy_v1.txt", parent_id="p_v1")
+        self._upsert_point("doc_v1", "leave_policy_v1.txt", "leave_policy", 1, "current")
+
+        result = delete_document("doc_v1")
+        self.assertEqual(result["status"], "deleted")
+        self.assertIsNone(result["promoted"])
+        self.assertIsNone(get_doc_by_family_version("leave_policy", 1))
+
+    def test_delete_document_not_found(self):
+        result = delete_document("nonexistent_doc_id")
+        self.assertEqual(result["status"], "not_found")
+
+    def test_get_indexed_docs_includes_version_status(self):
+        store_document_metadata("doc_a", "leave_policy_v1.txt", "leave_policy", 1, None, "current")
+        store_document_metadata("doc_b", "leave_policy_v2.txt", "leave_policy", 2, None, "superseded")
+        self._store_parent("doc_a", "leave_policy_v1.txt", parent_id="p_a")
+        self._store_parent("doc_b", "leave_policy_v2.txt", parent_id="p_b")
+
+        docs = get_indexed_docs()
+        families = {d["doc_family"] for d in docs}
+        self.assertIn("leave_policy", families)
+        leave_docs = [d for d in docs if d["doc_family"] == "leave_policy"]
+        versions = {d["version"]: d["status"] for d in leave_docs}
+        self.assertEqual(versions[1], "current")
+        self.assertEqual(versions[2], "superseded")
+
+
+if __name__ == "__main__":
+    unittest.main()
