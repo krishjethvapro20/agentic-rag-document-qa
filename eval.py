@@ -16,6 +16,7 @@ Compares Baseline RAG vs. Agentic RAG on eval_set.json:
 import os
 import sys
 import json
+import re
 import time
 import uuid
 import logging
@@ -97,6 +98,47 @@ def is_refusal(answer: str) -> Optional[bool]:
     except Exception as e:
         logger.warning(f"[is_refusal] LLM refusal judge failed: {e}")
         return None
+
+
+# =====================================================================
+# VERSIONED SCORING HELPERS (Step 3)
+# =====================================================================
+
+def compute_stale_answer_rate(answer: str, forbidden_values: List[str]) -> float:
+    """
+    Returns 1.0 if the answer contains any forbidden v1-only value matched with
+    word boundaries, else 0.0. Partial substring matches (e.g. '1500' containing
+    '150') do NOT count as stale, preventing false positives.
+
+    forbidden_values: list of strings (e.g. ["15 days", "$50"]) that are valid
+    only in superseded v1 documents and must not appear in current-policy answers.
+    """
+    if not answer:
+        return 0.0
+    answer_lower = answer.lower()
+    for val in forbidden_values:
+        if not val:
+            continue
+        pattern = r"\b" + re.escape(val.strip().lower()) + r"\b"
+        if re.search(pattern, answer_lower):
+            return 1.0
+    return 0.0
+
+
+def compute_citation_version_correctness(answer: str, expected_version: int) -> float:
+    """
+    Returns 1.0 if the answer contains at least one canonical citation of the form
+    [filename, v{expected_version}, p.Y] matching the expected version, else 0.0.
+    Tolerates optional whitespace inside brackets.
+    """
+    if not answer or expected_version is None:
+        return 0.0
+    pattern = (
+        r"\[\s*[^,\[\]]+?,\s*v" + str(expected_version) + r",\s*p\.?\s*\d+\s*\]"
+    )
+    if re.search(pattern, answer, re.IGNORECASE):
+        return 1.0
+    return 0.0
 
 
 # =====================================================================
