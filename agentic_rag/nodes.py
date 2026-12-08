@@ -31,8 +31,27 @@ from agentic_rag.state import (
     BatchReframeOutput,
 )
 from agentic_rag.llm_gateway import gateway_invoke
+from agentic_rag.config import is_versioning_enabled
 
 logger = logging.getLogger("agentic_rag.nodes")
+
+
+# =====================================================================
+# HISTORICAL QUERY DETECTION (Regex Only, No LLM)
+# =====================================================================
+
+_HISTORICAL_QUERY_RE = re.compile(
+    r"\b(v\d+|version\s+\d+|previous\s+version|older\s+version|superseded|outdated|prior\s+policy)\b",
+    re.IGNORECASE,
+)
+
+
+def detect_historical_query(text: str) -> bool:
+    """
+    Detects if a query explicitly asks about a historical/superseded version.
+    Uses word-boundary regex to avoid false positives (e.g., "threshold" must NOT match).
+    """
+    return bool(_HISTORICAL_QUERY_RE.search(text))
 
 
 # =====================================================================
@@ -124,6 +143,11 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         f"[planner_node] Standalone: '{standalone[:40]}...' | Sub-queries ({len(sub_queries)}): {sub_queries}"
     )
 
+    # Detect historical query to determine if we should include superseded versions
+    include_superseded = detect_historical_query(standalone)
+    if include_superseded:
+        logger.info(f"[planner_node] Historical query detected -> include_superseded=True")
+
     return {
         "query": standalone,
         "sub_queries": sub_queries,
@@ -135,6 +159,8 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         "insufficient_context": False,
         "llm_call_count": 0,
         "sources_used": [],
+        "include_superseded": include_superseded,
+        "version_conflicts": [],
     }
 
 
@@ -146,6 +172,7 @@ def fan_out_retrieval(state: AgentState) -> List[Send]:
     """Generates parallel Send tasks for each sub-query to retrieve_worker."""
     sub_queries = state.get("sub_queries", [])
     retry_count = state.get("retry_count", 0)
+    include_superseded = state.get("include_superseded", False)
 
     sends = []
     for idx, item in enumerate(sub_queries):
@@ -160,10 +187,11 @@ def fan_out_retrieval(state: AgentState) -> List[Send]:
             Send("retrieve_worker", {
                 "sub_query": q_text,
                 "sub_query_id": sq_id,
-                "attempt": retry_count
+                "attempt": retry_count,
+                "include_superseded": include_superseded,
             })
         )
-    logger.info(f"[fan_out_retrieval] Dispatched {len(sends)} worker(s) (Attempt: {retry_count})")
+    logger.info(f"[fan_out_retrieval] Dispatched {len(sends)} worker(s) (Attempt: {retry_count}, include_superseded: {include_superseded})")
     return sends
 
 
@@ -176,11 +204,12 @@ def retrieve_worker_node(payload: Dict[str, Any]) -> Dict[str, Any]:
     sub_query = payload.get("sub_query", "")
     sub_query_id = payload.get("sub_query_id", sub_query)
     attempt = payload.get("attempt", 0)
+    include_superseded = payload.get("include_superseded", False)
 
-    parents = retrieve_parents(query=sub_query, top_k=CHILD_TOP_K)
+    parents = retrieve_parents(query=sub_query, top_k=CHILD_TOP_K, include_superseded=include_superseded)
 
     logger.info(
-        f"[retrieve_worker_node] [{sub_query_id}] '{sub_query[:35]}...' -> Found {len(parents)} parent(s)"
+        f"[retrieve_worker_node] [{sub_query_id}] '{sub_query[:35]}...' -> Found {len(parents)} parent(s) (include_superseded: {include_superseded})"
     )
 
     return {

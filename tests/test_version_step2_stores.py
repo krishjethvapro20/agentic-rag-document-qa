@@ -37,7 +37,7 @@ from agentic_rag.stores import (
     QDRANT_COLLECTION_NAME,
     get_sqlite_conn,
 )
-from agentic_rag.ingestion import index_document
+from agentic_rag.ingestion import index_document, retrieve_parents
 from agentic_rag.config import get_sqlite_path, get_data_dir
 
 
@@ -684,6 +684,140 @@ class TestVersionStep4Ingestion(unittest.TestCase):
                     self.assertEqual(p["status"], "current")
         self.assertTrue(found_v1, "No Qdrant point found for policy v1")
         self.assertTrue(found_v2, "No Qdrant point found for policy v2")
+
+
+class TestVersionStep5Retrieval(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp(prefix="step5_retrieval_")
+        self.environ_patch = patch.dict(os.environ, {"DATA_DIR": self.tmpdir})
+        self.environ_patch.start()
+        close_qdrant()
+        stores_mod._versioning_ready_dir = None
+        init_db()
+        self.client = get_qdrant_client()
+        self.embeddings_patch = patch.object(
+            ingestion_mod, "get_embeddings", return_value=_MockEmbeddings()
+        )
+        self.embeddings_patch.start()
+
+    def tearDown(self):
+        self.embeddings_patch.stop()
+        close_qdrant()
+        stores_mod._versioning_ready_dir = None
+        self.environ_patch.stop()
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def _write_txt(self, name, content):
+        path = Path(self.tmpdir) / name
+        path.write_text(content, encoding="utf-8")
+        return str(path)
+
+    def test_detect_historical_query(self):
+        """Test word-boundary regex for historical query detection."""
+        from agentic_rag.nodes import detect_historical_query
+
+        # Should match: explicit version references
+        self.assertTrue(detect_historical_query("in v1"))
+        self.assertTrue(detect_historical_query("previous version"))
+        self.assertTrue(detect_historical_query("According to leave policy v1"))
+        self.assertTrue(detect_historical_query("older version of the policy"))
+        self.assertTrue(detect_historical_query("superseded document"))
+        self.assertTrue(detect_historical_query("outdated version"))
+        self.assertTrue(detect_historical_query("prior policy"))
+        self.assertTrue(detect_historical_query("version 2"))
+        self.assertTrue(detect_historical_query("V3"))  # case insensitive
+
+        # Should NOT match: words containing version-like substrings
+        self.assertFalse(detect_historical_query("threshold"))  # "thresh" contains "v" but not word boundary
+        self.assertFalse(detect_historical_query("What is the annual leave?"))
+        self.assertFalse(detect_historical_query("How many days of leave?"))
+        self.assertFalse(detect_historical_query("inversion"))  # contains "version" but not word boundary
+        self.assertFalse(detect_historical_query("reversion"))  # contains "version" but not word boundary
+
+    def test_retrieve_parents_filters_by_status(self):
+        """Default retrieve_parents returns only current; include_superseded=True returns both."""
+        # Index v1 then v2 (v1 becomes superseded)
+        v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
+        v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
+
+        index_document(v1_path)
+        index_document(v2_path)
+
+        # Default (include_superseded=False) should only return v2 parents
+        parents_current = retrieve_parents("leave days", top_k=10, include_superseded=False)
+        versions_found = set()
+        for p in parents_current:
+            # Get doc_id from parent, then check document status
+            with get_sqlite_conn() as conn:
+                cursor = conn.cursor()
+                cursor.execute("SELECT version FROM documents WHERE doc_id = ?", (p["doc_id"],))
+                row = cursor.fetchone()
+                if row:
+                    versions_found.add(row[0])
+        self.assertEqual(versions_found, {2}, f"Expected only v2, got versions: {versions_found}")
+
+        # include_superseded=True should return both v1 and v2 parents
+        parents_all = retrieve_parents("leave days", top_k=10, include_superseded=True)
+        versions_found_all = set()
+        for p in parents_all:
+            with get_sqlite_conn() as conn:
+                cursor = conn.cursor()
+                cursor.execute("SELECT version FROM documents WHERE doc_id = ?", (p["doc_id"],))
+                row = cursor.fetchone()
+                if row:
+                    versions_found_all.add(row[0])
+        self.assertEqual(versions_found_all, {1, 2}, f"Expected both v1 and v2, got versions: {versions_found_all}")
+
+    def test_versioning_disabled_returns_both_versions(self):
+        """When VERSIONING_ENABLED=false, retrieve_parents returns both versions regardless of include_superseded."""
+        with patch.dict(os.environ, {"VERSIONING_ENABLED": "false"}):
+            stores_mod._versioning_ready_dir = None
+            ensure_versioning_ready()
+
+            v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
+            v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
+
+            index_document(v1_path)
+            index_document(v2_path)
+
+            # Both should be returned even without include_superseded
+            parents = retrieve_parents("leave days", top_k=10, include_superseded=False)
+            versions_found = set()
+            for p in parents:
+                with get_sqlite_conn() as conn:
+                    cursor = conn.cursor()
+                    cursor.execute("SELECT version FROM documents WHERE doc_id = ?", (p["doc_id"],))
+                    row = cursor.fetchone()
+                    if row:
+                        versions_found.add(row[0])
+            self.assertEqual(versions_found, {1, 2}, f"Expected both v1 and v2 when versioning disabled, got: {versions_found}")
+
+    def test_planner_node_sets_include_superseded(self):
+        """planner_node sets include_superseded True for historical queries, False for normal."""
+        from agentic_rag.nodes import planner_node
+        from agentic_rag.state import AgentState
+
+        # Test historical query
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            mock_invoke.return_value = type("obj", (object,), {
+                "standalone_query": "What did leave policy v1 say?",
+                "sub_queries": ["What did leave policy v1 say?"]
+            })()
+            
+            state = {"messages": [], "summary": ""}
+            result = planner_node(state)
+            self.assertTrue(result["include_superseded"], "Historical query should set include_superseded=True")
+
+        # Test normal query
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            mock_invoke.return_value = type("obj", (object,), {
+                "standalone_query": "What is the annual leave?",
+                "sub_queries": ["What is the annual leave?"]
+            })()
+            
+            state = {"messages": [], "summary": ""}
+            result = planner_node(state)
+            self.assertFalse(result["include_superseded"], "Normal query should set include_superseded=False")
 
 
 if __name__ == "__main__":

@@ -437,7 +437,8 @@ def index_document(file_path: str) -> Dict[str, Any]:
 
 def retrieve_parents(
     query: str,
-    top_k: int = CHILD_TOP_K
+    top_k: int = CHILD_TOP_K,
+    include_superseded: bool = False
 ) -> List[Dict[str, Any]]:
     """
     Hierarchical retrieval:
@@ -445,6 +446,8 @@ def retrieve_parents(
     2. Searches Qdrant for top_k most similar child chunks.
     3. Gathers unique parent_ids maintaining similarity rank.
     4. Fetches full parent chunks from SQLite.
+    
+    When VERSIONING_ENABLED and not include_superseded, filters Qdrant search to status == "current".
     """
     try:
         client = get_qdrant_client()
@@ -452,11 +455,24 @@ def retrieve_parents(
 
         query_vector = embeddings_model.embed_query(query)
 
+        # Build Qdrant filter: only current versions unless include_superseded or versioning disabled
+        query_filter = None
+        if is_versioning_enabled() and not include_superseded:
+            from qdrant_client.http import models
+            query_filter = models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="status", match=models.MatchValue(value="current")
+                    )
+                ]
+            )
+
         search_result = client.query_points(
             collection_name=QDRANT_COLLECTION_NAME,
             query=query_vector,
             limit=top_k,
-            with_payload=True
+            with_payload=True,
+            query_filter=query_filter
         )
 
         scored_points = search_result.points
@@ -478,7 +494,7 @@ def retrieve_parents(
                     parent_sim[pid] = max(parent_sim.get(pid, 0.0), score_val)
 
         logger.info(
-            f"Query: '{query[:40]}' | Retrieved {len(scored_points)} children -> {len(unique_parent_ids)} unique parents"
+            f"Query: '{query[:40]}' | Retrieved {len(scored_points)} children -> {len(unique_parent_ids)} unique parents (include_superseded: {include_superseded})"
         )
 
         parents = get_parents_by_ids(unique_parent_ids)
