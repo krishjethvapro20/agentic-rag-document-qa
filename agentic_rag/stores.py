@@ -217,13 +217,20 @@ def store_parents(parents_data: List[Dict[str, Any]]) -> None:
 
 
 def get_parents_by_ids(parent_ids: List[str]) -> List[Dict[str, Any]]:
-    """Fetches parent chunk rows from SQLite matching the requested parent_ids."""
+    """Fetches parent chunk rows from SQLite matching the requested parent_ids.
+    Joins with documents table to attach doc_family, version, and status metadata."""
     if not parent_ids:
         return []
 
     try:
         placeholders = ",".join("?" for _ in parent_ids)
-        query = f"SELECT parent_id, doc_id, source, page, text FROM parents WHERE parent_id IN ({placeholders})"
+        query = f"""
+            SELECT p.parent_id, p.doc_id, p.source, p.page, p.text,
+                   d.doc_family, d.version, d.status
+            FROM parents p
+            LEFT JOIN documents d ON p.doc_id = d.doc_id
+            WHERE p.parent_id IN ({placeholders})
+        """
 
         with get_sqlite_conn() as conn:
             cursor = conn.cursor()
