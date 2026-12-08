@@ -102,10 +102,18 @@ def handle_file_upload(files: List[Any]) -> Tuple[str, str]:
         filename = Path(file_path).name
         try:
             res = index_document(file_path)
-            if res.get("status") == "already_indexed":
+            status = res.get("status")
+            if status == "already_indexed":
                 already_indexed += 1
-            else:
+            elif status == "rejected":
+                errors.append(f"`{filename}`: {res.get('error', 'rejected')}")
+            elif status == "success":
                 success_count += 1
+                notice = res.get("notice")
+                if notice:
+                    status_parts.append(f"ℹ️ `{filename}`: {notice}")
+            else:
+                errors.append(f"`{filename}`: unexpected status '{status}'")
         except Exception as e:
             logger.error(f"Error indexing {filename}: {e}", exc_info=True)
             errors.append(f"`{filename}`: {str(e)}")
