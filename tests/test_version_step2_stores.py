@@ -819,6 +819,200 @@ class TestVersionStep5Retrieval(unittest.TestCase):
             result = planner_node(state)
             self.assertFalse(result["include_superseded"], "Normal query should set include_superseded=False")
 
+    def test_planner_node_historical_original_query_kept_when_rewrite_drops_v1(self):
+        """When rewrite drops 'v1' but user message contains 'v1', include_superseded must be True."""
+        from agentic_rag.nodes import planner_node
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            # Rewrite drops the "v1" reference
+            mock_invoke.return_value = type("obj", (object,), {
+                "standalone_query": "What did the leave policy say?",
+                "sub_queries": ["What did the leave policy say?"]
+            })()
+            
+            # User message contains "According to leave policy v1"
+            from langchain_core.messages import HumanMessage
+            state = {
+                "messages": [HumanMessage(content="According to leave policy v1, how many days?")],
+                "summary": ""
+            }
+            result = planner_node(state)
+            self.assertTrue(result["include_superseded"], "Original user query with v1 should set include_superseded=True even if rewrite drops it")
+
+    def test_planner_node_historical_exception_path(self):
+        """When planner call raises, include_superseded should still be True for a 'v1' question."""
+        from agentic_rag.nodes import planner_node
+
+        with patch("agentic_rag.nodes.gateway_invoke", side_effect=RuntimeError("LLM failed")):
+            from langchain_core.messages import HumanMessage
+            state = {
+                "messages": [HumanMessage(content="What did leave policy v1 say?")],
+                "summary": ""
+            }
+            result = planner_node(state)
+            self.assertTrue(result["include_superseded"], "Exception path should detect historical query from original user question")
+
+    def test_verify_citations_keeps_model_version_when_exact_match(self):
+        """verify_citations keeps model's version when exact (source, page, version) parent exists."""
+        from agentic_rag.nodes import verify_citations
+
+        # Two parents with same source/page but different versions
+        parents = [
+            {"source": "policy.txt", "page": 1, "version": 1, "parent_id": "p1", "text": "v1 content"},
+            {"source": "policy.txt", "page": 1, "version": 2, "parent_id": "p2", "text": "v2 content"},
+        ]
+
+        # Model writes v1 explicitly -> should stay v1
+        answer = "The policy states X [policy.txt, v1, p.1]."
+        cleaned = verify_citations(answer, parents)
+        self.assertIn("[policy.txt, v1, p.1]", cleaned, "Model's explicit v1 should be kept when exact parent exists")
+
+        # Model writes without version -> should pick highest version (v2)
+        answer2 = "The policy states Y [policy.txt, p.1]."
+        cleaned2 = verify_citations(answer2, parents)
+        self.assertIn("[policy.txt, v2, p.1]", cleaned2, "Without model version, should pick highest version v2")
+
+    def test_generate_node_conflict_resolver_skipped_when_include_superseded(self):
+        """Conflict resolver skipped when include_superseded=True."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        # Mock gateway_invoke to return a simple answer
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            mock_invoke.return_value = AIMessage(content="Answer based on docs.")
+            
+            # State with include_superseded=True and multiple versions
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "policy.txt", "page": 1, "text": "v1", "is_relevant": True, "doc_family": "policy", "version": 1},
+                        {"parent_id": "p2", "doc_id": "d2", "source": "policy.txt", "page": 1, "text": "v2", "is_relevant": True, "doc_family": "policy", "version": 2},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": True,  # Should skip conflict resolution
+                "version_conflicts": [],
+            }
+            
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=True):
+                    result = generate_node(state)
+                    # Should NOT have version conflict note since include_superseded=True
+                    answer = result["messages"][0].content
+                    self.assertNotIn("version conflict", answer.lower(), "Conflict resolver should be skipped when include_superseded=True")
+                    self.assertEqual(result["version_conflicts"], [], "No version conflicts should be recorded when include_superseded=True")
+
+    def test_generate_node_conflict_resolver_skipped_when_versioning_disabled(self):
+        """Conflict resolver skipped when versioning disabled."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            mock_invoke.return_value = AIMessage(content="Answer based on docs.")
+            
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "policy.txt", "page": 1, "text": "v1", "is_relevant": True, "doc_family": "policy", "version": 1},
+                        {"parent_id": "p2", "doc_id": "d2", "source": "policy.txt", "page": 1, "text": "v2", "is_relevant": True, "doc_family": "policy", "version": 2},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": False,
+                "version_conflicts": [],
+            }
+            
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=False):  # Versioning disabled
+                    result = generate_node(state)
+                    answer = result["messages"][0].content
+                    self.assertNotIn("version conflict", answer.lower(), "Conflict resolver should be skipped when versioning disabled")
+                    self.assertEqual(result["version_conflicts"], [], "No version conflicts when versioning disabled")
+
+    def test_generate_node_conflict_resolver_keeps_highest_version(self):
+        """Conflict resolver keeps highest version per doc_family and adds note."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            mock_invoke.return_value = AIMessage(content="Answer based on docs.")
+            
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "policy.txt", "page": 1, "text": "v1", "is_relevant": True, "doc_family": "policy", "version": 1},
+                        {"parent_id": "p2", "doc_id": "d2", "source": "policy.txt", "page": 1, "text": "v2", "is_relevant": True, "doc_family": "policy", "version": 2},
+                        {"parent_id": "p3", "doc_id": "d3", "source": "other.txt", "page": 1, "text": "other", "is_relevant": True, "doc_family": "other", "version": 1},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": False,
+                "version_conflicts": [],
+            }
+            
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=True):
+                    result = generate_node(state)
+                    answer = result["messages"][0].content
+                    self.assertIn("version conflict", answer.lower(), "Should have version conflict note")
+                    self.assertIn("policy: kept v2, dropped v1", result["version_conflicts"], "Should record conflict for policy family")
+                    # Should only have v2 for policy and v1 for other
+                    # Note: We can't easily verify which parents were passed to LLM without more mocking
+
+    def test_retrieve_parents_returns_parents_with_metadata_keys(self):
+        """retrieve_parents returns parents with doc_family, version, status keys; default returns only v2."""
+        # Index v1 then v2 (v1 becomes superseded)
+        v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
+        v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
+
+        index_document(v1_path)
+        index_document(v2_path)
+
+        # Default (include_superseded=False) should only return v2 parents
+        parents_current = retrieve_parents("leave days", top_k=10, include_superseded=False)
+        self.assertGreater(len(parents_current), 0, "Should retrieve at least one parent")
+        for p in parents_current:
+            self.assertIn("doc_family", p, "Parent should have doc_family key")
+            self.assertIn("version", p, "Parent should have version key")
+            self.assertIn("status", p, "Parent should have status key")
+            self.assertEqual(p["doc_family"], "leave_policy")
+            self.assertEqual(p["version"], 2)
+            self.assertEqual(p["status"], "current")
+
+        # include_superseded=True should return both v1 and v2 parents
+        parents_all = retrieve_parents("leave days", top_k=10, include_superseded=True)
+        self.assertGreater(len(parents_all), 0, "Should retrieve at least one parent")
+        versions_found = set()
+        for p in parents_all:
+            self.assertIn("doc_family", p, "Parent should have doc_family key")
+            self.assertIn("version", p, "Parent should have version key")
+            self.assertIn("status", p, "Parent should have status key")
+            self.assertEqual(p["doc_family"], "leave_policy")
+            versions_found.add(p["version"])
+        self.assertEqual(versions_found, {1, 2}, f"Expected both v1 and v2, got versions: {versions_found}")
+        # Check statuses
+        statuses = {p["version"]: p["status"] for p in parents_all}
+        self.assertEqual(statuses[1], "superseded")
+        self.assertEqual(statuses[2], "current")
+
 
 if __name__ == "__main__":
     unittest.main()
