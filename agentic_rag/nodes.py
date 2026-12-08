@@ -527,12 +527,16 @@ def reframe_node(state: AgentState) -> Dict[str, Any]:
 
 def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) -> str:
     """
-    Parses every [filename, p.X] citation in the generated answer and verifies
-    it exists in the retrieved chunks' metadata. Invalid citations are removed
-    and logged as warnings.
+    Parses every [filename, p.X] and [filename, vN, p.Y] citation in the generated answer
+    and verifies it exists in the retrieved chunks' metadata. Invalid citations are removed
+    and logged as warnings. Valid citations are normalized to canonical [filename, vN, p.Y]
+    form using the retrieved parent's version metadata. If the parent has no version metadata,
+    keeps the plain [filename, p.X] form. If the model wrote vN and it doesn't match the
+    retrieved version, normalizes to the real version.
     Also normalizes fullwidth brackets 【...】 to standard [...]
     """
-    valid_sources = set()
+    # Build lookup: (source, page) -> parent metadata including version
+    parent_lookup = {}
     for p in retrieved_parents:
         src = str(p.get("source", "")).strip()
         try:
@@ -540,26 +544,36 @@ def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) 
         except (TypeError, ValueError):
             page = 1
         if src:
-            valid_sources.add((src, page))
+            parent_lookup[(src, page)] = p
 
-    # Match both [filename, p.X] and 【filename, p.X】 formats,
-    # tolerating optional whitespace inside the brackets.
-    citation_pattern = re.compile(r"[\[【]\s*([^,\[\]【】]+?),\s*p\.?\s*(\d+)\s*[\]】]", re.IGNORECASE)
+    # Match [filename, p.X], [filename, vN, p.Y] and fullwidth variants
+    citation_pattern = re.compile(
+        r"[\[【]\s*([^,\[\]【】]+?),\s*(?:v(\d+),\s*)?p\.?\s*(\d+)\s*[\]】]",
+        re.IGNORECASE
+    )
 
     def _check_match(match: re.Match) -> str:
         full_citation = match.group(0)
         filename = match.group(1).strip()
+        version_str = match.group(2)  # Optional version from model
         try:
-            page_num = int(match.group(2))
+            page_num = int(match.group(3))
         except ValueError:
             page_num = -1
 
-        if (filename, page_num) in valid_sources:
-            # Normalize to standard [filename, p.X] format
-            return f"[{filename}, p.{page_num}]"
+        parent = parent_lookup.get((filename, page_num))
+        if parent is None:
+            logger.warning(f"[verify_citations] Removing invalid citation not in retrieved metadata: {full_citation}")
+            return ""
 
-        logger.warning(f"[verify_citations] Removing invalid citation not in retrieved metadata: {full_citation}")
-        return ""
+        # Valid citation - normalize to canonical form
+        real_version = parent.get("version")
+        if real_version is not None:
+            # Use the REAL version from retrieved parent, ignore model's version
+            return f"[{filename}, v{real_version}, p.{page_num}]"
+        else:
+            # No version metadata available, keep plain form
+            return f"[{filename}, p.{page_num}]"
 
     cleaned = citation_pattern.sub(_check_match, answer_text)
     # Clean up redundant spaces before punctuation and collapse multi-spaces on lines

@@ -150,6 +150,91 @@ class TestCitationVerification(unittest.TestCase):
         ans_fullwidth = verify_citations("Result 【 fake_paper.pdf, p.9 】.", parents)
         self.assertNotIn("fake_paper", ans_fullwidth)
 
+    def test_citation_with_version_normalized_to_canonical(self):
+        """Parent has version 2, model writes [a.pdf, p.1] -> [a.pdf, v2, p.1]"""
+        parents = [
+            {
+                "parent_id": "p1",
+                "source": "a.pdf",
+                "page": 1,
+                "text": "Content v2.",
+                "is_relevant": True,
+                "version": 2,
+            }
+        ]
+        ans = verify_citations("Answer [a.pdf, p.1].", parents)
+        self.assertIn("[a.pdf, v2, p.1]", ans)
+        self.assertNotIn("[a.pdf, p.1]", ans)
+
+    def test_model_writes_wrong_version_normalized_to_real(self):
+        """Model writes [a.pdf, v1, p.1] but parent is v2 -> [a.pdf, v2, p.1]"""
+        parents = [
+            {
+                "parent_id": "p1",
+                "source": "a.pdf",
+                "page": 1,
+                "text": "Content v2.",
+                "is_relevant": True,
+                "version": 2,
+            }
+        ]
+        ans = verify_citations("Answer [a.pdf, v1, p.1].", parents)
+        self.assertIn("[a.pdf, v2, p.1]", ans)
+        self.assertNotIn("[a.pdf, v1, p.1]", ans)
+
+    def test_parent_without_version_keeps_plain_form(self):
+        """Parent without version metadata -> [a.pdf, p.1]"""
+        parents = [
+            {
+                "parent_id": "p1",
+                "source": "a.pdf",
+                "page": 1,
+                "text": "Content.",
+                "is_relevant": True,
+                # No version key
+            }
+        ]
+        ans = verify_citations("Answer [a.pdf, p.1].", parents)
+        self.assertIn("[a.pdf, p.1]", ans)
+        self.assertNotIn("v1", ans)
+        self.assertNotIn("v2", ans)
+
+    def test_fake_citation_removed_both_forms(self):
+        """Fake citation removed in both [file, p.X] and [file, vN, p.Y] forms"""
+        parents = [
+            {
+                "parent_id": "p1",
+                "source": "real.pdf",
+                "page": 1,
+                "text": "Real content.",
+                "is_relevant": True,
+                "version": 1,
+            }
+        ]
+        # Fake citation in plain form
+        ans = verify_citations("Answer [fake.pdf, p.5].", parents)
+        self.assertNotIn("fake.pdf", ans)
+        # Fake citation with version
+        ans = verify_citations("Answer [fake.pdf, v3, p.5].", parents)
+        self.assertNotIn("fake.pdf", ans)
+
+    def test_fullwidth_with_version_normalized(self):
+        """Fullwidth brackets with version also normalized"""
+        parents = [
+            {
+                "parent_id": "p1",
+                "source": "a.pdf",
+                "page": 1,
+                "text": "Content v2.",
+                "is_relevant": True,
+                "version": 2,
+            }
+        ]
+        ans = verify_citations("Answer 【a.pdf, p.1】.", parents)
+        self.assertIn("[a.pdf, v2, p.1]", ans)
+        self.assertNotIn("【", ans)
+        self.assertNotIn("】", ans)
+
 
 if __name__ == "__main__":
     unittest.main()
