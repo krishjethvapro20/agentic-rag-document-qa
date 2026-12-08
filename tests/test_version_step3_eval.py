@@ -190,6 +190,9 @@ class TestVersionStep3Scoring(unittest.TestCase):
             "expense_policy": (BASE_DIR / "sample_docs_versioned" / "expense_policy_v2.txt").read_text(encoding="utf-8"),
         }
 
+        # Match number-with-unit tokens: $75, 21 days, 4 weeks, 3 consecutive days, etc.
+        token_re = re.compile(r"(?<!\w)(\$\d+|\d+(?: consecutive)? (?:days|weeks))(?!\w)")
+
         for item in eval_set:
             # Skip unanswerable questions (no expected_version)
             expected_version = item.get("expected_version")
@@ -200,21 +203,21 @@ class TestVersionStep3Scoring(unittest.TestCase):
             if not ground_truth:
                 continue
 
-            # Extract numbers from ground_truth (including $ amounts, days, weeks, etc.)
-            numbers = re.findall(r'\$?\d+(?:\.\d+)?', ground_truth)
-            
-            for num in numbers:
+            tokens = token_re.findall(ground_truth)
+
+            for token in tokens:
                 # Check against all relevant policy texts for the expected version
                 found = False
                 for policy in ["leave_policy", "expense_policy"]:
                     text = v2_texts[policy] if expected_version == 2 else v1_texts[policy]
-                    if num in text:
+                    if token in text:
                         found = True
                         break
-                
+
                 self.assertTrue(
                     found,
-                    f"Ground truth number '{num}' from question {item['id']} not found in any {expected_version} policy text"
+                    f"Ground truth token '{token}' from question {item['id']} "
+                    f"not found in any {expected_version} policy text"
                 )
 
 
