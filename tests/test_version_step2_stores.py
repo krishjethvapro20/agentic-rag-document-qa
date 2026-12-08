@@ -1013,6 +1013,276 @@ class TestVersionStep5Retrieval(unittest.TestCase):
         self.assertEqual(statuses[1], "superseded")
         self.assertEqual(statuses[2], "current")
 
+    def test_generate_node_context_block_label_with_version_status(self):
+        """Context blocks for parents with version should include SOURCE, VERSION, STATUS, PAGE."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        captured_prompts = []
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            def capture_prompt(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+                if node_name == "generate_node":
+                    captured_prompts.append(messages[1]["content"])
+                return AIMessage(content="Answer.")
+
+            mock_invoke.side_effect = capture_prompt
+
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "leave_policy_v2.txt", "page": 1, "text": "v2 content", "is_relevant": True, "doc_family": "leave_policy", "version": 2, "status": "current"},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": False,
+                "version_conflicts": [],
+            }
+
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=True):
+                    generate_node(state)
+
+            self.assertEqual(len(captured_prompts), 1)
+            user_prompt = captured_prompts[0]
+            self.assertIn("[SOURCE: leave_policy_v2.txt | VERSION: 2 | STATUS: current | PAGE: 1]", user_prompt,
+                         "Context block should have versioned label")
+
+    def test_generate_node_context_block_label_without_version(self):
+        """Context blocks for parents without version should keep old label format."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        captured_prompts = []
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            def capture_prompt(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+                if node_name == "generate_node":
+                    captured_prompts.append(messages[1]["content"])
+                return AIMessage(content="Answer.")
+
+            mock_invoke.side_effect = capture_prompt
+
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "policy.txt", "page": 1, "text": "content", "is_relevant": True, "doc_family": None, "version": None, "status": None},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": False,
+                "version_conflicts": [],
+            }
+
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=True):
+                    generate_node(state)
+
+            self.assertEqual(len(captured_prompts), 1)
+            user_prompt = captured_prompts[0]
+            self.assertIn("[Document: policy.txt, Page: 1]", user_prompt,
+                         "Context block without version should use old label format")
+
+    def test_generate_node_system_prompt_rule_when_include_superseded_true(self):
+        """When include_superseded=True, system prompt should contain the multiple-versions rule."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        captured_messages = []
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            def capture_messages(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+                if node_name == "generate_node":
+                    captured_messages.append(messages)
+                return AIMessage(content="Answer.")
+
+            mock_invoke.side_effect = capture_messages
+
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "policy.txt", "page": 1, "text": "v1", "is_relevant": True, "doc_family": "policy", "version": 1, "status": "superseded"},
+                        {"parent_id": "p2", "doc_id": "d2", "source": "policy.txt", "page": 1, "text": "v2", "is_relevant": True, "doc_family": "policy", "version": 2, "status": "current"},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": True,  # This should trigger the extra rule
+                "version_conflicts": [],
+            }
+
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=True):
+                    generate_node(state)
+
+            self.assertEqual(len(captured_messages), 1)
+            system_msg = captured_messages[0][0]["content"]
+            self.assertIn("The context may contain several versions of the same document", system_msg,
+                         "System prompt should include multiple-versions rule when include_superseded=True")
+            self.assertIn("Answer for the version the user asked about", system_msg)
+            self.assertIn("If no version is named, prefer the highest version", system_msg)
+
+    def test_generate_node_system_prompt_rule_absent_when_include_superseded_false(self):
+        """When include_superseded=False, system prompt should NOT contain the multiple-versions rule."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        captured_messages = []
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            def capture_messages(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+                if node_name == "generate_node":
+                    captured_messages.append(messages)
+                return AIMessage(content="Answer.")
+
+            mock_invoke.side_effect = capture_messages
+
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "policy.txt", "page": 1, "text": "v1", "is_relevant": True, "doc_family": "policy", "version": 1, "status": "superseded"},
+                        {"parent_id": "p2", "doc_id": "d2", "source": "policy.txt", "page": 1, "text": "v2", "is_relevant": True, "doc_family": "policy", "version": 2, "status": "current"},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": False,  # This should NOT trigger the extra rule
+                "version_conflicts": [],
+            }
+
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=True):
+                    generate_node(state)
+
+            self.assertEqual(len(captured_messages), 1)
+            system_msg = captured_messages[0][0]["content"]
+            self.assertNotIn("The context may contain several versions of the same document", system_msg,
+                            "System prompt should NOT include multiple-versions rule when include_superseded=False")
+
+    def test_generate_node_conflict_resolver_captures_prompt_v2_only(self):
+        """Conflict resolver: v2 text appears in prompt, v1 text does NOT, other family text still appears."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        captured_prompts = []
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            def capture_prompt(messages, model_type, temperature, max_tokens, structured_output=None, node_name="unknown"):
+                if node_name == "generate_node":
+                    captured_prompts.append(messages[1]["content"])
+                return AIMessage(content="Answer.")
+
+            mock_invoke.side_effect = capture_prompt
+
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "policy.txt", "page": 1, "text": "V1_TEXT_SHOULD_BE_DROPPED", "is_relevant": True, "doc_family": "policy", "version": 1, "status": "superseded"},
+                        {"parent_id": "p2", "doc_id": "d2", "source": "policy.txt", "page": 1, "text": "V2_TEXT_SHOULD_BE_KEPT", "is_relevant": True, "doc_family": "policy", "version": 2, "status": "current"},
+                        {"parent_id": "p3", "doc_id": "d3", "source": "other.txt", "page": 1, "text": "OTHER_FAMILY_TEXT_SHOULD_BE_KEPT", "is_relevant": True, "doc_family": "other", "version": 1, "status": "current"},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": False,
+                "version_conflicts": [],
+            }
+
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=True):
+                    generate_node(state)
+
+            self.assertEqual(len(captured_prompts), 1)
+            user_prompt = captured_prompts[0]
+            self.assertIn("V2_TEXT_SHOULD_BE_KEPT", user_prompt, "v2 text should appear in prompt")
+            self.assertNotIn("V1_TEXT_SHOULD_BE_DROPPED", user_prompt, "v1 text should NOT appear in prompt")
+            self.assertIn("OTHER_FAMILY_TEXT_SHOULD_BE_KEPT", user_prompt, "other family text should still appear")
+
+    def test_generate_node_conflict_resolver_no_duplicate_conflicts(self):
+        """Conflict resolver should not add the same conflict string twice if called multiple times."""
+        from agentic_rag.nodes import generate_node
+        from langchain_core.messages import AIMessage
+
+        with patch("agentic_rag.nodes.gateway_invoke") as mock_invoke:
+            mock_invoke.return_value = AIMessage(content="Answer based on docs.")
+
+            state = {
+                "query": "Test query",
+                "summary": "",
+                "retrieval_results": [{
+                    "sub_query_id": "sq_0",
+                    "sub_query": "Test query",
+                    "parents": [
+                        {"parent_id": "p1", "doc_id": "d1", "source": "policy.txt", "page": 1, "text": "v1", "is_relevant": True, "doc_family": "policy", "version": 1, "status": "superseded"},
+                        {"parent_id": "p2", "doc_id": "d2", "source": "policy.txt", "page": 1, "text": "v2", "is_relevant": True, "doc_family": "policy", "version": 2, "status": "current"},
+                    ],
+                    "attempt": 0
+                }],
+                "sub_query_results": [{"sub_query_id": "sq_0", "sub_query": "Test query", "sufficient": True, "missing_info": "None"}],
+                "baseline": False,
+                "include_superseded": False,
+                "version_conflicts": ["policy: kept v2, dropped v1"],  # Pre-existing conflict
+            }
+
+            with patch("agentic_rag.nodes.is_baseline_mode", return_value=False):
+                with patch("agentic_rag.nodes.is_versioning_enabled", return_value=True):
+                    result = generate_node(state)
+
+            # Should not add duplicate
+            self.assertEqual(result["version_conflicts"].count("policy: kept v2, dropped v1"), 1,
+                            "Conflict string should not be duplicated")
+
+    def test_verify_citations_max_safe_for_none_version(self):
+        """verify_citations max() should be safe when parent version is None."""
+        from agentic_rag.nodes import verify_citations
+
+        # Two parents with same source/page but version=None
+        parents = [
+            {"source": "policy.txt", "page": 1, "version": None, "parent_id": "p1", "text": "content1"},
+            {"source": "policy.txt", "page": 1, "version": None, "parent_id": "p2", "text": "content2"},
+        ]
+
+        # Model writes without version -> should not crash, returns plain form
+        answer = "The policy states Y [policy.txt, p.1]."
+        cleaned = verify_citations(answer, parents)
+        self.assertIn("[policy.txt, p.1]", cleaned, "Should handle None version gracefully")
+
+        # One with version, one without
+        parents2 = [
+            {"source": "policy.txt", "page": 1, "version": 2, "parent_id": "p1", "text": "v2 content"},
+            {"source": "policy.txt", "page": 1, "version": None, "parent_id": "p2", "text": "no version content"},
+        ]
+        answer2 = "The policy states Z [policy.txt, p.1]."
+        cleaned2 = verify_citations(answer2, parents2)
+        self.assertIn("[policy.txt, v2, p.1]", cleaned2, "Should prefer parent with version when other has None")
+
 
 if __name__ == "__main__":
     unittest.main()
