@@ -35,6 +35,7 @@ from agentic_rag.stores import (
     close_qdrant,
     get_qdrant_client,
     QDRANT_COLLECTION_NAME,
+    get_sqlite_conn,
 )
 from agentic_rag.ingestion import index_document
 from agentic_rag.config import get_sqlite_path, get_data_dir
@@ -428,12 +429,14 @@ class TestVersionStep4Ingestion(unittest.TestCase):
         v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
 
         r1 = index_document(v1_path)
-        self.assertEqual(r1["status"], "current")
+        self.assertEqual(r1["status"], "success")
+        self.assertEqual(r1["doc_status"], "current")
         self.assertEqual(r1["version"], 1)
         self.assertEqual(r1["doc_family"], "leave_policy")
 
         r2 = index_document(v2_path)
-        self.assertEqual(r2["status"], "current")
+        self.assertEqual(r2["status"], "success")
+        self.assertEqual(r2["doc_status"], "current")
         self.assertEqual(r2["version"], 2)
         self.assertEqual(r2["doc_family"], "leave_policy")
 
@@ -447,7 +450,7 @@ class TestVersionStep4Ingestion(unittest.TestCase):
         self.assertIsNotNone(doc_v2)
         self.assertEqual(doc_v2["status"], "current")
 
-        # Qdrant payloads should match
+        # Qdrant payloads should match - must find at least one point per version
         scroll_result = self.client.scroll(
             collection_name=QDRANT_COLLECTION_NAME,
             limit=20,
@@ -455,18 +458,25 @@ class TestVersionStep4Ingestion(unittest.TestCase):
             with_vectors=False,
         )
         points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+        found_v1 = False
+        found_v2 = False
         for pt in points:
             p = pt.payload or {}
             if p.get("doc_family") == "leave_policy":
                 if p.get("version") == 1:
+                    found_v1 = True
                     self.assertEqual(p["status"], "superseded")
                 elif p.get("version") == 2:
+                    found_v2 = True
                     self.assertEqual(p["status"], "current")
+        self.assertTrue(found_v1, "No Qdrant point found for leave_policy v1")
+        self.assertTrue(found_v2, "No Qdrant point found for leave_policy v2")
 
     def test_duplicate_family_version_different_content_rejected(self):
         v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
         r1 = index_document(v1_path)
-        self.assertEqual(r1["status"], "current")
+        self.assertEqual(r1["status"], "success")
+        self.assertEqual(r1["doc_status"], "current")
 
         # Same family+version, different content -> rejected
         v1_alt_path = self._write_txt("leave_policy_v1.txt", "Employees get 99 days of leave.")
@@ -487,8 +497,10 @@ class TestVersionStep4Ingestion(unittest.TestCase):
         r2 = index_document(r2_path)
 
         # Both should be current (different doc_families because date stays in family)
-        self.assertEqual(r1["status"], "current")
-        self.assertEqual(r2["status"], "current")
+        self.assertEqual(r1["status"], "success")
+        self.assertEqual(r1["doc_status"], "current")
+        self.assertEqual(r2["status"], "success")
+        self.assertEqual(r2["doc_status"], "current")
 
         # Different families
         self.assertNotEqual(r1["doc_family"], r2["doc_family"])
@@ -504,11 +516,13 @@ class TestVersionStep4Ingestion(unittest.TestCase):
         v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
 
         r2 = index_document(v2_path)
-        self.assertEqual(r2["status"], "current")
+        self.assertEqual(r2["status"], "success")
+        self.assertEqual(r2["doc_status"], "current")
         self.assertEqual(r2["version"], 2)
 
         r1 = index_document(v1_path)
-        self.assertEqual(r1["status"], "superseded")
+        self.assertEqual(r1["status"], "success")
+        self.assertEqual(r1["doc_status"], "superseded")
         self.assertEqual(r1["version"], 1)
         self.assertIn("notice", r1)
         self.assertIn("newer version", r1["notice"].lower())
@@ -531,16 +545,145 @@ class TestVersionStep4Ingestion(unittest.TestCase):
             v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
 
             r1 = index_document(v1_path)
-            self.assertEqual(r1["status"], "current")
+            self.assertEqual(r1["status"], "success")
+            self.assertEqual(r1["doc_status"], "current")
 
             r2 = index_document(v2_path)
-            self.assertEqual(r2["status"], "current")
+            self.assertEqual(r2["status"], "success")
+            self.assertEqual(r2["doc_status"], "current")
 
             # Both stay current
             doc_v1 = get_doc_by_family_version("leave_policy", 1)
             self.assertEqual(doc_v1["status"], "current")
             doc_v2 = get_doc_by_family_version("leave_policy", 2)
             self.assertEqual(doc_v2["status"], "current")
+
+    def test_embeddings_failure_on_v2_rolls_back_v1_stays_current(self):
+        """If embeddings fail during v2 upload, v1 remains current and no v2 trace exists."""
+        v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
+        r1 = index_document(v1_path)
+        self.assertEqual(r1["status"], "success")
+        self.assertEqual(r1["doc_status"], "current")
+        v1_doc_id = r1["doc_id"]
+
+        v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
+
+        # Patch embeddings to raise on embed_documents call
+        class FailingEmbeddings(_MockEmbeddings):
+            def embed_documents(self, texts):
+                raise RuntimeError("Embedding service unavailable")
+
+        with patch.object(ingestion_mod, "get_embeddings", return_value=FailingEmbeddings()):
+            with self.assertRaises(RuntimeError):
+                index_document(v2_path)
+
+        # v1 should still be current in SQLite
+        doc_v1 = get_doc_by_family_version("leave_policy", 1)
+        self.assertIsNotNone(doc_v1)
+        self.assertEqual(doc_v1["status"], "current")
+        self.assertEqual(doc_v1["doc_id"], v1_doc_id)
+
+        # No v2 document should exist
+        doc_v2 = get_doc_by_family_version("leave_policy", 2)
+        self.assertIsNone(doc_v2)
+
+        # No v2 parents in SQLite
+        with get_sqlite_conn() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT COUNT(*) FROM parents p JOIN documents d ON p.doc_id = d.doc_id "
+                "WHERE d.doc_family = ? AND d.version = 2",
+                ("leave_policy",)
+            )
+            self.assertEqual(cursor.fetchone()[0], 0)
+
+        # No v2 points in Qdrant
+        scroll_result = self.client.scroll(
+            collection_name=QDRANT_COLLECTION_NAME,
+            limit=100,
+            with_payload=True,
+            with_vectors=False,
+        )
+        points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+        v2_points = [pt for pt in points if pt.payload and pt.payload.get("doc_family") == "leave_policy" and pt.payload.get("version") == 2]
+        self.assertEqual(len(v2_points), 0)
+
+    def test_tokenless_filename_with_existing_different_source_rejected(self):
+        """Filename without vN token, family has existing doc with different source -> rejected."""
+        # First upload: explicit version token
+        v1_path = self._write_txt("policy_v1.txt", "Version 1 content.")
+        r1 = index_document(v1_path)
+        self.assertEqual(r1["status"], "success")
+        self.assertEqual(r1["doc_status"], "current")
+        self.assertEqual(r1["version"], 1)
+        self.assertEqual(r1["doc_family"], "policy")
+
+        # Second upload: same family (policy), no version token, different source filename
+        v2_no_token_path = self._write_txt("policy.txt", "Version 2 content without token.")
+        r2 = index_document(v2_no_token_path)
+        self.assertEqual(r2["status"], "rejected")
+        self.assertIn("error", r2)
+        self.assertIn("version token", r2["error"].lower())
+
+        # Only v1 should exist
+        docs = get_docs_by_family("policy")
+        self.assertEqual(len(docs), 1)
+        self.assertEqual(docs[0]["version"], 1)
+        self.assertEqual(docs[0]["source"], "policy_v1.txt")
+
+    def test_reupload_same_tokenless_filename_becomes_max_plus_one(self):
+        """Re-upload exact same token-less filename with different content -> version max+1, supersedes old."""
+        # First upload: no version token, becomes v1
+        v1_path = self._write_txt("policy.txt", "Original policy content.")
+        r1 = index_document(v1_path)
+        self.assertEqual(r1["status"], "success")
+        self.assertEqual(r1["doc_status"], "current")
+        self.assertEqual(r1["version"], 1)
+        self.assertEqual(r1["doc_family"], "policy")
+        v1_doc_id = r1["doc_id"]
+
+        # Re-upload SAME filename with different content -> should become v2 and supersede v1
+        v2_path = self._write_txt("policy.txt", "Updated policy content.")
+        r2 = index_document(v2_path)
+        self.assertEqual(r2["status"], "success")
+        self.assertEqual(r2["doc_status"], "current")
+        self.assertEqual(r2["version"], 2)
+        self.assertEqual(r2["doc_family"], "policy")
+        self.assertNotEqual(r2["doc_id"], v1_doc_id)
+
+        # v1 should be superseded
+        doc_v1 = get_doc_by_family_version("policy", 1)
+        self.assertIsNotNone(doc_v1)
+        self.assertEqual(doc_v1["status"], "superseded")
+        self.assertEqual(doc_v1["doc_id"], v1_doc_id)
+
+        # v2 should be current
+        doc_v2 = get_doc_by_family_version("policy", 2)
+        self.assertIsNotNone(doc_v2)
+        self.assertEqual(doc_v2["status"], "current")
+        self.assertEqual(doc_v2["doc_id"], r2["doc_id"])
+
+        # Qdrant: v1 superseded, v2 current
+        scroll_result = self.client.scroll(
+            collection_name=QDRANT_COLLECTION_NAME,
+            limit=100,
+            with_payload=True,
+            with_vectors=False,
+        )
+        points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+        found_v1 = False
+        found_v2 = False
+        for pt in points:
+            p = pt.payload or {}
+            if p.get("doc_family") == "policy":
+                if p.get("version") == 1:
+                    found_v1 = True
+                    self.assertEqual(p["status"], "superseded")
+                elif p.get("version") == 2:
+                    found_v2 = True
+                    self.assertEqual(p["status"], "current")
+        self.assertTrue(found_v1, "No Qdrant point found for policy v1")
+        self.assertTrue(found_v2, "No Qdrant point found for policy v2")
 
 
 if __name__ == "__main__":

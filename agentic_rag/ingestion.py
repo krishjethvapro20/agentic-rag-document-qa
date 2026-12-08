@@ -39,6 +39,7 @@ from agentic_rag.stores import (
     mark_family_superseded,
     mark_doc_status,
     sync_qdrant_doc_payload,
+    get_sqlite_conn,
 )
 
 logger = logging.getLogger("agentic_rag.ingestion")
@@ -268,30 +269,38 @@ def index_document(file_path: str) -> Dict[str, Any]:
                 "filename": filename,
             }
 
-        # Determine status
+        # No explicit version token + existing doc in same family with a different source: reject
+        if (
+            versioning_enabled
+            and not has_explicit_version
+            and existing_max_version > 0
+        ):
+            existing_doc = get_doc_by_family_version(doc_family, existing_max_version)
+            if existing_doc and existing_doc.get("source") != filename:
+                return {
+                    "status": "rejected",
+                    "error": (
+                        f"'{filename}' has no version token (e.g. _v2) but '{doc_family}' "
+                        f"already has '{existing_doc['source']}' at v{existing_max_version}. "
+                        f"Add a version token to the filename (e.g. {doc_family}_v{existing_max_version + 1}.txt) "
+                        f"or delete the existing version first."
+                    ),
+                    "doc_id": doc_id,
+                    "filename": filename,
+                }
+
+        # Determine doc_status
+        doc_status = "current"
         notice: Optional[str] = None
         if versioning_enabled:
-            if version > existing_max_version:
-                # Higher version: mark older versions superseded in SQLite + Qdrant
-                if existing_max_version > 0:
-                    mark_family_superseded(doc_family)
-                    # Repair Qdrant payloads for superseded docs in this family
-                    sync_qdrant_doc_payload(client)
-                status = "current"
-            elif version < existing_max_version:
+            if version < existing_max_version:
                 # Out-of-order: lower version than existing current -> superseded with notice
-                status = "superseded"
+                doc_status = "superseded"
                 notice = (
                     f"A newer version (v{existing_max_version}) of '{doc_family}' "
                     f"is already current. This upload (v{version}) is stored as superseded."
                 )
-            else:
-                # version == existing_max_version with same doc_id (re-upload same content)
-                # would have been caught by is_doc_indexed; treat as current
-                status = "current"
-        else:
-            # Versioning disabled: everything stays current, no superseding
-            status = "current"
+            # version > existing_max_version or == -> current (supersede step happens after writes)
 
         docs = load_document(file_path)
         parents_data, children_data = chunk_document(docs, doc_id)
@@ -319,13 +328,14 @@ def index_document(file_path: str) -> Dict[str, Any]:
                     "text": c["text"],
                     "doc_family": doc_family,
                     "version": version,
-                    "status": status,
+                    "status": doc_status,
                 }
             )
             for c, vector in zip(children_data, vectors)
         ]
 
         # Batch upsert points to Qdrant
+        point_ids = [str(c["child_id"]) for c in children_data]
         client.upsert(
             collection_name=QDRANT_COLLECTION_NAME,
             points=points,
@@ -336,15 +346,20 @@ def index_document(file_path: str) -> Dict[str, Any]:
         store_parents(parents_data)
 
         # Store document metadata in SQLite
-        store_document_metadata(doc_id, filename, doc_family, version, effective_date, status)
+        store_document_metadata(doc_id, filename, doc_family, version, effective_date, doc_status)
+
+        # --- Supersede step (only after all writes succeeded) ---
+        if versioning_enabled and version > existing_max_version and existing_max_version > 0:
+            mark_family_superseded(doc_family, exclude_doc_id=doc_id)
+            sync_qdrant_doc_payload(client)
 
         result: Dict[str, Any] = {
-            "status": status,
+            "status": "success",
             "doc_id": doc_id,
             "filename": filename,
             "doc_family": doc_family,
             "version": version,
-            "doc_status": status,
+            "doc_status": doc_status,
             "parents_count": len(parents_data),
             "children_count": len(children_data),
         }
@@ -353,6 +368,69 @@ def index_document(file_path: str) -> Dict[str, Any]:
 
         return result
     except Exception as e:
+        # Clean up any partial writes so the older version stays current
+        doc_family_for_cleanup = None
+        try:
+            if 'doc_id' in locals() and doc_id:
+                # Get doc_family before deleting, to check if family loses its current doc
+                with get_sqlite_conn() as conn:
+                    cursor = conn.cursor()
+                    cursor.execute("SELECT doc_family FROM documents WHERE doc_id = ?", (doc_id,))
+                    row = cursor.fetchone()
+                    if row:
+                        doc_family_for_cleanup = row[0]
+        except Exception:
+            pass
+        
+        try:
+            if 'point_ids' in locals() and point_ids:
+                client.delete(
+                    collection_name=QDRANT_COLLECTION_NAME,
+                    points_selector=models.PointIdsList(points=point_ids),
+                )
+        except Exception:
+            pass
+        try:
+            if 'doc_id' in locals() and doc_id:
+                with get_sqlite_conn() as conn:
+                    cursor = conn.cursor()
+                    cursor.execute("DELETE FROM parents WHERE doc_id = ?", (doc_id,))
+                    cursor.execute("DELETE FROM documents WHERE doc_id = ?", (doc_id,))
+                    conn.commit()
+        except Exception:
+            pass
+        
+        # Ensure family still has a current doc after cleanup
+        if doc_family_for_cleanup:
+            try:
+                with get_sqlite_conn() as conn:
+                    cursor = conn.cursor()
+                    cursor.execute(
+                        "SELECT 1 FROM documents WHERE doc_family = ? AND status = 'current' LIMIT 1",
+                        (doc_family_for_cleanup,)
+                    )
+                    if cursor.fetchone() is None:
+                        # No current doc left - promote highest remaining version
+                        cursor.execute(
+                            "SELECT doc_id FROM documents WHERE doc_family = ? ORDER BY version DESC LIMIT 1",
+                            (doc_family_for_cleanup,)
+                        )
+                        row = cursor.fetchone()
+                        if row:
+                            promote_doc_id = row[0]
+                            cursor.execute(
+                                "UPDATE documents SET status = 'current' WHERE doc_id = ?",
+                                (promote_doc_id,)
+                            )
+                            conn.commit()
+                            # Sync Qdrant payload for promoted doc
+                            try:
+                                sync_qdrant_doc_payload_for_doc(client, promote_doc_id)
+                            except Exception:
+                                pass
+            except Exception:
+                pass
+        
         logger.error(f"Failed to index document '{file_path}': {e}", exc_info=True)
         raise
 

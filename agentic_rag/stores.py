@@ -487,16 +487,23 @@ def get_docs_by_family(doc_family: str) -> List[Dict[str, Any]]:
         return []
 
 
-def mark_family_superseded(doc_family: str) -> None:
-    """Mark all documents in a family as superseded."""
+def mark_family_superseded(doc_family: str, exclude_doc_id: Optional[str] = None) -> None:
+    """Mark all documents in a family as superseded, optionally excluding a specific doc_id."""
     try:
         with get_sqlite_conn() as conn:
             cursor = conn.cursor()
-            cursor.execute(
-                "UPDATE documents SET status = 'superseded' "
-                "WHERE doc_family = ? AND status = 'current'",
-                (doc_family,),
-            )
+            if exclude_doc_id:
+                cursor.execute(
+                    "UPDATE documents SET status = 'superseded' "
+                    "WHERE doc_family = ? AND status = 'current' AND doc_id != ?",
+                    (doc_family, exclude_doc_id),
+                )
+            else:
+                cursor.execute(
+                    "UPDATE documents SET status = 'superseded' "
+                    "WHERE doc_family = ? AND status = 'current'",
+                    (doc_family,),
+                )
             conn.commit()
     except Exception as e:
         logger.warning(f"Could not mark family {doc_family} superseded: {e}")
