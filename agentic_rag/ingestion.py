@@ -32,6 +32,7 @@ from agentic_rag.stores import (
     is_doc_indexed,
     store_parents,
     get_parents_by_ids,
+    migrate_version_metadata,
 )
 
 logger = logging.getLogger("agentic_rag.ingestion")
@@ -215,6 +216,11 @@ def index_document(file_path: str) -> Dict[str, Any]:
     """Ingests and indexes a single document end-to-end with SHA-256 idempotency."""
     try:
         init_db()
+        # Idempotent migration: backfill documents table and repair Qdrant payloads
+        try:
+            migrate_version_metadata()
+        except Exception as e:
+            logger.warning(f"Migration after init_db failed (non-fatal): {e}")
         client = get_qdrant_client()
 
         with open(file_path, "rb") as f:

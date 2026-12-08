@@ -162,7 +162,7 @@
   {
     "id": 17,
     "question": "Under leave policy v1, after how many consecutive sick days is a doctor's note required?",
-    "ground_truth": "3 days",
+    "ground_truth": "3 consecutive days",
     "category": "historical",
     "expected_version": 1,
     "doc_family": "leave_policy",

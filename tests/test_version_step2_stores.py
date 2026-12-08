@@ -233,15 +233,32 @@ class TestVersionStep2Stores(unittest.TestCase):
         self.assertEqual(versions[1], "current")
         self.assertEqual(versions[2], "superseded")
 
+    def test_startup_path_repairs_legacy_parents_only_rows(self):
+        # Simulate legacy data: rows only in parents, missing from documents table
+        doc_id = "legacy_hash_only_parents"
+        self._store_parent(doc_id, "legacy_handbook.pdf", parent_id="p_legacy")
+
+        # Run the startup path: init_db + migrate_version_metadata
+        init_db()
+        migrate_version_metadata(client=self.client)
+
+        # The legacy parent row should now appear in get_indexed_docs()
+        docs = get_indexed_docs()
+        found = [d for d in docs if d["doc_id"] == doc_id]
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["version"], 1)
+        self.assertEqual(found[0]["status"], "current")
+        self.assertEqual(found[0]["parent_count"], 1)
+
     def test_sync_qdrant_payload_paginates_all_points(self):
         # Store metadata for 5 docs in SQLite
         for i in range(1, 6):
             store_document_metadata(f"doc_{i}", f"policy_v{i}.txt", "policy", i, None, "current")
-        
+
         # Upsert 5 Qdrant points WITHOUT doc_family/version/status
         for i in range(1, 6):
             self._upsert_point(f"doc_{i}", f"policy_v{i}.txt")
-        
+
         # Sync with page_size=2 (should require 3 pages)
         sync_qdrant_doc_payload(client=self.client, page_size=2)
 
@@ -261,6 +278,26 @@ class TestVersionStep2Stores(unittest.TestCase):
                 self.assertEqual(pt.payload["version"], int(pt.payload["doc_id"].split("_")[1]))
                 self.assertEqual(pt.payload["status"], "current")
         self.assertEqual(repaired_count, 5, "All 5 points should be repaired despite pagination")
+
+    def test_sync_qdrant_pagination_scroll_called_at_least_3_times(self):
+        # Store metadata for 5 docs in SQLite
+        for i in range(1, 6):
+            store_document_metadata(f"doc_p_{i}", f"policy_v{i}.txt", "policy", i, None, "current")
+
+        # Upsert 5 Qdrant points WITHOUT doc_family/version/status
+        for i in range(1, 6):
+            self._upsert_point(f"doc_p_{i}", f"policy_v{i}.txt")
+
+        # Wrap client.scroll with wraps= to count real calls
+        with unittest.mock.patch.object(
+            self.client, "scroll", wraps=self.client.scroll
+        ) as mock_scroll:
+            sync_qdrant_doc_payload(client=self.client, page_size=2)
+            # 5 points with page_size=2 => pages of 2, 2, 1 => at least 3 scroll calls
+            self.assertGreaterEqual(
+                mock_scroll.call_count, 3,
+                f"Expected scroll called >= 3 times (5 points, page_size=2), got {mock_scroll.call_count}"
+            )
 
     def test_migrate_repairs_wrong_status_in_qdrant(self):
         # SQLite says "current", but Qdrant point has wrong status "superseded"
