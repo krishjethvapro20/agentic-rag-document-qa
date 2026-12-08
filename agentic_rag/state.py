@@ -122,3 +122,9 @@ class AgentState(TypedDict):
 
     # Source citations collected from retrieved chunks
     sources_used: List[str]
+
+    # Whether to include superseded document versions in retrieval (historical queries)
+    include_superseded: bool
+
+    # Version conflicts detected during conflict resolution
+    version_conflicts: List[str]

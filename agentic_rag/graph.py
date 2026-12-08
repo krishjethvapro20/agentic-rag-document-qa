@@ -146,6 +146,8 @@ def stream_answer(
         "sources_used": [],
         "insufficient_context": False,
         "llm_calls": 0,
+        "include_superseded": False,
+        "version_conflicts": [],
     }
 
     final_answer = ""
@@ -172,13 +174,17 @@ def stream_answer(
                     raw_sq = node_update.get("sub_queries", [question])
                     sq_list = [q.get("sub_query", str(q)) if isinstance(q, dict) else str(q) for q in raw_sq]
                     accumulated_trace["sub_queries"] = sq_list
+                    accumulated_trace["include_superseded"] = node_update.get("include_superseded", False)
+                    accumulated_trace["version_conflicts"] = node_update.get("version_conflicts", [])
                     yield {"type": "status", "content": f"Searching documents ({len(sq_list)} query/queries)..."}
                     yield {
                         "type": "trace",
                         "node": "planner",
                         "data": {
                             "query": accumulated_trace["standalone_query"],
-                            "sub_queries": sq_list
+                            "sub_queries": sq_list,
+                            "include_superseded": accumulated_trace["include_superseded"],
+                            "version_conflicts": accumulated_trace["version_conflicts"],
                         }
                     }
 
