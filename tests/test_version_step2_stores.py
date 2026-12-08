@@ -10,11 +10,14 @@ import shutil
 import tempfile
 import uuid
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 from qdrant_client.http import models
 
+from pathlib import Path
+
 import agentic_rag.stores as stores_mod
+import agentic_rag.ingestion as ingestion_mod
 
 from agentic_rag.stores import (
     init_db,
@@ -33,6 +36,7 @@ from agentic_rag.stores import (
     get_qdrant_client,
     QDRANT_COLLECTION_NAME,
 )
+from agentic_rag.ingestion import index_document
 from agentic_rag.config import get_sqlite_path, get_data_dir
 
 
@@ -379,12 +383,164 @@ class TestVersionStep2Stores(unittest.TestCase):
             second_tmp = tempfile.mkdtemp(prefix="step2_stores_second_")
             try:
                 with patch.dict(os.environ, {"DATA_DIR": second_tmp}):
-                    # Reset the remembered dir so it re-runs for the new DATA_DIR
-                    stores_mod._versioning_ready_dir = None
                     ensure_versioning_ready()
                     self.assertEqual(call_count["n"], 2, "migrate should run again for new DATA_DIR")
             finally:
                 shutil.rmtree(second_tmp, ignore_errors=True)
+
+
+class _MockEmbeddings:
+    def embed_documents(self, texts):
+        return [[0.1] * 384 for _ in texts]
+
+    def embed_query(self, text):
+        return [0.1] * 384
+
+
+class TestVersionStep4Ingestion(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp(prefix="step4_ingestion_")
+        self.environ_patch = patch.dict(os.environ, {"DATA_DIR": self.tmpdir})
+        self.environ_patch.start()
+        close_qdrant()
+        stores_mod._versioning_ready_dir = None
+        init_db()
+        self.client = get_qdrant_client()
+        self.embeddings_patch = patch.object(
+            ingestion_mod, "get_embeddings", return_value=_MockEmbeddings()
+        )
+        self.embeddings_patch.start()
+
+    def tearDown(self):
+        self.embeddings_patch.stop()
+        close_qdrant()
+        stores_mod._versioning_ready_dir = None
+        self.environ_patch.stop()
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def _write_txt(self, name, content):
+        path = Path(self.tmpdir) / name
+        path.write_text(content, encoding="utf-8")
+        return str(path)
+
+    def test_v1_then_v2_supersedes_v1(self):
+        v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
+        v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
+
+        r1 = index_document(v1_path)
+        self.assertEqual(r1["status"], "current")
+        self.assertEqual(r1["version"], 1)
+        self.assertEqual(r1["doc_family"], "leave_policy")
+
+        r2 = index_document(v2_path)
+        self.assertEqual(r2["status"], "current")
+        self.assertEqual(r2["version"], 2)
+        self.assertEqual(r2["doc_family"], "leave_policy")
+
+        # v1 should be superseded in SQLite
+        doc_v1 = get_doc_by_family_version("leave_policy", 1)
+        self.assertIsNotNone(doc_v1)
+        self.assertEqual(doc_v1["status"], "superseded")
+
+        # v2 should be current in SQLite
+        doc_v2 = get_doc_by_family_version("leave_policy", 2)
+        self.assertIsNotNone(doc_v2)
+        self.assertEqual(doc_v2["status"], "current")
+
+        # Qdrant payloads should match
+        scroll_result = self.client.scroll(
+            collection_name=QDRANT_COLLECTION_NAME,
+            limit=20,
+            with_payload=True,
+            with_vectors=False,
+        )
+        points = scroll_result[0] if isinstance(scroll_result, tuple) else scroll_result.points
+        for pt in points:
+            p = pt.payload or {}
+            if p.get("doc_family") == "leave_policy":
+                if p.get("version") == 1:
+                    self.assertEqual(p["status"], "superseded")
+                elif p.get("version") == 2:
+                    self.assertEqual(p["status"], "current")
+
+    def test_duplicate_family_version_different_content_rejected(self):
+        v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
+        r1 = index_document(v1_path)
+        self.assertEqual(r1["status"], "current")
+
+        # Same family+version, different content -> rejected
+        v1_alt_path = self._write_txt("leave_policy_v1.txt", "Employees get 99 days of leave.")
+        r2 = index_document(v1_alt_path)
+        self.assertEqual(r2["status"], "rejected")
+        self.assertIn("error", r2)
+
+        # Nothing new indexed: only v1 should exist
+        docs = get_docs_by_family("leave_policy")
+        self.assertEqual(len(docs), 1)
+        self.assertEqual(docs[0]["version"], 1)
+
+    def test_date_only_filenames_do_not_supersede(self):
+        r1_path = self._write_txt("report_2025-01-01.txt", "Report for 2025.")
+        r2_path = self._write_txt("report_2026-01-01.txt", "Report for 2026.")
+
+        r1 = index_document(r1_path)
+        r2 = index_document(r2_path)
+
+        # Both should be current (different doc_families because date stays in family)
+        self.assertEqual(r1["status"], "current")
+        self.assertEqual(r2["status"], "current")
+
+        # Different families
+        self.assertNotEqual(r1["doc_family"], r2["doc_family"])
+
+        docs = get_indexed_docs()
+        report_docs = [d for d in docs if "report" in d["doc_family"]]
+        self.assertEqual(len(report_docs), 2)
+        for d in report_docs:
+            self.assertEqual(d["status"], "current")
+
+    def test_upload_v2_then_v1_out_of_order(self):
+        v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
+        v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
+
+        r2 = index_document(v2_path)
+        self.assertEqual(r2["status"], "current")
+        self.assertEqual(r2["version"], 2)
+
+        r1 = index_document(v1_path)
+        self.assertEqual(r1["status"], "superseded")
+        self.assertEqual(r1["version"], 1)
+        self.assertIn("notice", r1)
+        self.assertIn("newer version", r1["notice"].lower())
+
+        # v2 stays current
+        doc_v2 = get_doc_by_family_version("leave_policy", 2)
+        self.assertEqual(doc_v2["status"], "current")
+
+        # v1 is superseded
+        doc_v1 = get_doc_by_family_version("leave_policy", 1)
+        self.assertEqual(doc_v1["status"], "superseded")
+
+    def test_versioning_disabled_keeps_all_current(self):
+        with patch.dict(os.environ, {"VERSIONING_ENABLED": "false"}):
+            # Reset versioning-ready state for new env
+            stores_mod._versioning_ready_dir = None
+            ensure_versioning_ready()
+
+            v1_path = self._write_txt("leave_policy_v1.txt", "Employees get 15 days of leave.")
+            v2_path = self._write_txt("leave_policy_v2.txt", "Employees get 21 days of leave.")
+
+            r1 = index_document(v1_path)
+            self.assertEqual(r1["status"], "current")
+
+            r2 = index_document(v2_path)
+            self.assertEqual(r2["status"], "current")
+
+            # Both stay current
+            doc_v1 = get_doc_by_family_version("leave_policy", 1)
+            self.assertEqual(doc_v1["status"], "current")
+            doc_v2 = get_doc_by_family_version("leave_policy", 2)
+            self.assertEqual(doc_v2["status"], "current")
 
 
 if __name__ == "__main__":

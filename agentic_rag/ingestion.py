@@ -25,6 +25,7 @@ from agentic_rag.config import (
     CHILD_TOP_K,
     QDRANT_COLLECTION_NAME,
     get_embeddings,
+    is_versioning_enabled,
 )
 from agentic_rag.stores import (
     get_qdrant_client,
@@ -32,6 +33,12 @@ from agentic_rag.stores import (
     is_doc_indexed,
     store_parents,
     get_parents_by_ids,
+    store_document_metadata,
+    get_max_version_for_family,
+    get_doc_by_family_version,
+    mark_family_superseded,
+    mark_doc_status,
+    sync_qdrant_doc_payload,
 )
 
 logger = logging.getLogger("agentic_rag.ingestion")
@@ -221,15 +228,70 @@ def index_document(file_path: str) -> Dict[str, Any]:
             file_bytes = f.read()
 
         doc_id = compute_doc_id(file_bytes)
+        filename = Path(file_path).name
 
         if is_doc_indexed(doc_id):
             logger.info(f"Document '{file_path}' (doc_id: {doc_id[:8]}...) is already indexed. Skipping.")
             return {
                 "status": "already_indexed",
                 "doc_id": doc_id,
-                "filename": Path(file_path).name,
+                "filename": filename,
                 "message": "Document is already indexed."
             }
+
+        # --- Step 4: version-aware ingestion ---
+        versioning_enabled = is_versioning_enabled()
+
+        # First parse to get doc_family (with existing_max_version=0 for family detection)
+        meta = parse_version_metadata(filename, 0)
+        doc_family = meta["doc_family"]
+
+        # Get existing max version for this family, then re-parse for correct version fallback
+        existing_max_version = get_max_version_for_family(doc_family)
+        meta = parse_version_metadata(filename, existing_max_version)
+        doc_family = meta["doc_family"]
+        version = meta["version"]
+        effective_date = meta["effective_date"]
+        has_explicit_version = meta["has_explicit_version"]
+
+        # Uniqueness guard: (doc_family, version) must not exist with a different doc_id
+        existing = get_doc_by_family_version(doc_family, version)
+        if existing is not None and existing["doc_id"] != doc_id:
+            return {
+                "status": "rejected",
+                "error": (
+                    f"Version {version} of '{doc_family}' already exists "
+                    f"(doc_id={existing['doc_id'][:8]}...). Rename the file (bump version) "
+                    f"or delete the existing version first."
+                ),
+                "doc_id": doc_id,
+                "filename": filename,
+            }
+
+        # Determine status
+        notice: Optional[str] = None
+        if versioning_enabled:
+            if version > existing_max_version:
+                # Higher version: mark older versions superseded in SQLite + Qdrant
+                if existing_max_version > 0:
+                    mark_family_superseded(doc_family)
+                    # Repair Qdrant payloads for superseded docs in this family
+                    sync_qdrant_doc_payload(client)
+                status = "current"
+            elif version < existing_max_version:
+                # Out-of-order: lower version than existing current -> superseded with notice
+                status = "superseded"
+                notice = (
+                    f"A newer version (v{existing_max_version}) of '{doc_family}' "
+                    f"is already current. This upload (v{version}) is stored as superseded."
+                )
+            else:
+                # version == existing_max_version with same doc_id (re-upload same content)
+                # would have been caught by is_doc_indexed; treat as current
+                status = "current"
+        else:
+            # Versioning disabled: everything stays current, no superseding
+            status = "current"
 
         docs = load_document(file_path)
         parents_data, children_data = chunk_document(docs, doc_id)
@@ -243,7 +305,7 @@ def index_document(file_path: str) -> Dict[str, Any]:
         logger.info(f"Computing embeddings for {len(child_texts)} child chunks...")
         vectors = embeddings_model.embed_documents(child_texts)
 
-        # Build Qdrant points
+        # Build Qdrant points WITH version metadata in payload
         points = [
             models.PointStruct(
                 id=c["child_id"],
@@ -255,6 +317,9 @@ def index_document(file_path: str) -> Dict[str, Any]:
                     "source": c["source"],
                     "page": c["page"],
                     "text": c["text"],
+                    "doc_family": doc_family,
+                    "version": version,
+                    "status": status,
                 }
             )
             for c, vector in zip(children_data, vectors)
@@ -267,16 +332,26 @@ def index_document(file_path: str) -> Dict[str, Any]:
             wait=True
         )
 
-        # Store complete parent chunks in SQLite
+        # Store parent chunks in SQLite
         store_parents(parents_data)
 
-        return {
-            "status": "success",
+        # Store document metadata in SQLite
+        store_document_metadata(doc_id, filename, doc_family, version, effective_date, status)
+
+        result: Dict[str, Any] = {
+            "status": status,
             "doc_id": doc_id,
-            "filename": Path(file_path).name,
+            "filename": filename,
+            "doc_family": doc_family,
+            "version": version,
+            "doc_status": status,
             "parents_count": len(parents_data),
-            "children_count": len(children_data)
+            "children_count": len(children_data),
         }
+        if notice:
+            result["notice"] = notice
+
+        return result
     except Exception as e:
         logger.error(f"Failed to index document '{file_path}': {e}", exc_info=True)
         raise
