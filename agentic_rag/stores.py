@@ -20,6 +20,7 @@ from qdrant_client.http import models
 from agentic_rag.config import (
     get_qdrant_path,
     get_sqlite_path,
+    get_data_dir,
     QDRANT_COLLECTION_NAME,
     EMBEDDING_DIMENSION,
 )
@@ -30,6 +31,10 @@ logger = logging.getLogger("agentic_rag.stores")
 _qdrant_client: Optional[QdrantClient] = None
 _qdrant_lock = threading.Lock()
 _current_qdrant_path: Optional[str] = None
+
+# ensure_versioning_ready() state: runs once per (process, DATA_DIR)
+_versioning_lock = threading.Lock()
+_versioning_ready_dir: Optional[str] = None
 
 
 def close_qdrant() -> None:
@@ -47,6 +52,26 @@ def close_qdrant() -> None:
 
 
 atexit.register(close_qdrant)
+
+
+def ensure_versioning_ready() -> None:
+    """
+    Runs init_db() then migrate_version_metadata() once per (process, DATA_DIR).
+    Remembers the DATA_DIR it already ran for; if DATA_DIR changes, runs again.
+    Thread-safe; failures are logged as warnings instead of crashing.
+    """
+    global _versioning_ready_dir
+    target_dir = str(get_data_dir())
+
+    with _versioning_lock:
+        if _versioning_ready_dir == target_dir:
+            return
+        try:
+            init_db()
+            migrate_version_metadata()
+            _versioning_ready_dir = target_dir
+        except Exception as e:
+            logger.warning(f"ensure_versioning_ready failed (non-fatal): {e}")
 
 
 def get_qdrant_client() -> QdrantClient:
