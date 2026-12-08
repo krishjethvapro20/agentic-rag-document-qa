@@ -143,8 +143,8 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         f"[planner_node] Standalone: '{standalone[:40]}...' | Sub-queries ({len(sub_queries)}): {sub_queries}"
     )
 
-    # Detect historical query to determine if we should include superseded versions
-    include_superseded = detect_historical_query(standalone)
+    # Detect historical query on BOTH original user query AND rewritten standalone query
+    include_superseded = detect_historical_query(user_query) or detect_historical_query(standalone)
     if include_superseded:
         logger.info(f"[planner_node] Historical query detected -> include_superseded=True")
 
@@ -531,20 +531,32 @@ def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) 
     and verifies it exists in the retrieved chunks' metadata. Invalid citations are removed
     and logged as warnings. Valid citations are normalized to canonical [filename, vN, p.Y]
     form using the retrieved parent's version metadata. If the parent has no version metadata,
-    keeps the plain [filename, p.X] form. If the model wrote vN and it doesn't match the
-    retrieved version, normalizes to the real version.
+    keeps the plain [filename, p.X] form. If the model wrote vN and a retrieved parent with
+    that exact (source, page, version) exists, keeps that version; otherwise falls back to
+    the real version of the (source, page) parent (preferring the highest version).
     Also normalizes fullwidth brackets 【...】 to standard [...]
     """
-    # Build lookup: (source, page) -> parent metadata including version
-    parent_lookup = {}
+    # Build lookups:
+    # 1. (source, page, version) -> parent metadata (for exact version matching)
+    # 2. (source, page) -> list of parent metadata (for fallback to highest version)
+    parent_lookup_exact = {}
+    parent_lookup_fallback = {}
     for p in retrieved_parents:
         src = str(p.get("source", "")).strip()
         try:
             page = int(p.get("page", 1))
         except (TypeError, ValueError):
             page = 1
+        version = p.get("version")
         if src:
-            parent_lookup[(src, page)] = p
+            # Exact version key
+            if version is not None:
+                parent_lookup_exact[(src, page, version)] = p
+            # Fallback key: collect all versions for this source/page
+            key = (src, page)
+            if key not in parent_lookup_fallback:
+                parent_lookup_fallback[key] = []
+            parent_lookup_fallback[key].append(p)
 
     # Match [filename, p.X], [filename, vN, p.Y] and fullwidth variants
     citation_pattern = re.compile(
@@ -561,15 +573,25 @@ def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) 
         except ValueError:
             page_num = -1
 
-        parent = parent_lookup.get((filename, page_num))
-        if parent is None:
+        model_version = int(version_str) if version_str else None
+
+        # Try exact match first: (source, page, model_version)
+        if model_version is not None:
+            parent = parent_lookup_exact.get((filename, page_num, model_version))
+            if parent is not None:
+                # Exact match found - keep the model's version
+                return f"[{filename}, v{model_version}, p.{page_num}]"
+
+        # Fallback: find highest version for (source, page)
+        candidates = parent_lookup_fallback.get((filename, page_num), [])
+        if not candidates:
             logger.warning(f"[verify_citations] Removing invalid citation not in retrieved metadata: {full_citation}")
             return ""
 
-        # Valid citation - normalize to canonical form
-        real_version = parent.get("version")
+        # Prefer parent with highest version
+        best_parent = max(candidates, key=lambda p: p.get("version", 0))
+        real_version = best_parent.get("version")
         if real_version is not None:
-            # Use the REAL version from retrieved parent, ignore model's version
             return f"[{filename}, v{real_version}, p.{page_num}]"
         else:
             # No version metadata available, keep plain form
@@ -625,6 +647,37 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
                     seen_pids.add(pid)
                     relevant_parents.append(p)
 
+    # Conflict resolver: when versioning enabled and not include_superseded,
+    # if relevant parents of same doc_family span multiple versions, keep only highest version
+    include_superseded = state.get("include_superseded", False)
+    version_conflicts = state.get("version_conflicts", [])
+    if is_versioning_enabled() and not include_superseded and relevant_parents:
+        # Group by doc_family; parents without doc_family are kept as-is (no version conflict possible)
+        from collections import defaultdict
+        by_family = defaultdict(list)
+        no_family_parents = []
+        for p in relevant_parents:
+            doc_family = p.get("doc_family")
+            if doc_family:
+                by_family[doc_family].append(p)
+            else:
+                no_family_parents.append(p)
+
+        filtered_parents = list(no_family_parents)  # Keep all parents without doc_family
+        for fam, parents in by_family.items():
+            versions = {p.get("version") for p in parents if p.get("version") is not None}
+            if len(versions) > 1:
+                max_version = max(versions)
+                dropped_versions = sorted(v for v in versions if v != max_version)
+                kept = [p for p in parents if p.get("version") == max_version]
+                dropped = [p for p in parents if p.get("version") in dropped_versions]
+                filtered_parents.extend(kept)
+                if dropped_versions:
+                    version_conflicts.append(f"{fam}: kept v{max_version}, dropped v{', v'.join(map(str, dropped_versions))}")
+            else:
+                filtered_parents.extend(parents)
+        relevant_parents = filtered_parents
+
     # Full Refusal Template: ONLY when NO sub-query is sufficient (or no relevant chunks found)
     if not baseline and ((sub_query_results and not sufficient_sq_ids) or not relevant_parents):
         logger.info("[generate_node] Zero sub-queries sufficient; emitting clean fallback message.")
@@ -637,6 +690,7 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
             "insufficient_context": True,
             "llm_call_count": llm_tracker.get_count(),
             "sources_used": [],
+            "version_conflicts": version_conflicts,
         }
 
     # Format context blocks with source and page attribution (uses full parent text)
@@ -687,6 +741,9 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
             node_name="generate_node",
         )
         answer_text = verify_citations(response.content.strip(), relevant_parents)
+        # Append version conflict note if any
+        if version_conflicts:
+            answer_text = f"{answer_text}\n\nNote: {len(version_conflicts)} version conflict(s) resolved (kept latest version per document family)."
         # Partial answer note when at least one sub-query is sufficient but others could not be found
         if not baseline and insufficient_items:
             missing_parts = "; ".join(
@@ -709,4 +766,5 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         "insufficient_context": False,
         "llm_call_count": llm_tracker.get_count(),
         "sources_used": sources_used,
+        "version_conflicts": version_conflicts,
     }
