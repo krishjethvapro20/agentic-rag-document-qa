@@ -14,9 +14,12 @@ from unittest.mock import patch
 
 from qdrant_client.http import models
 
+import agentic_rag.stores as stores_mod
+
 from agentic_rag.stores import (
     init_db,
     migrate_version_metadata,
+    ensure_versioning_ready,
     sync_qdrant_doc_payload,
     store_document_metadata,
     get_max_version_for_family,
@@ -39,11 +42,14 @@ class TestVersionStep2Stores(unittest.TestCase):
         self.environ_patch = patch.dict(os.environ, {"DATA_DIR": self.tmpdir})
         self.environ_patch.start()
         close_qdrant()
+        # Reset versioning-ready state so each test starts fresh
+        stores_mod._versioning_ready_dir = None
         init_db()
         self.client = get_qdrant_client()
 
     def tearDown(self):
         close_qdrant()
+        stores_mod._versioning_ready_dir = None
         self.environ_patch.stop()
         shutil.rmtree(self.tmpdir, ignore_errors=True)
 
@@ -327,6 +333,58 @@ class TestVersionStep2Stores(unittest.TestCase):
                 self.assertEqual(pt.payload["doc_family"], "policy")
                 return
         self.fail("Point not found in Qdrant after migration")
+
+    def test_ensure_versioning_ready_runs_migrate_once(self):
+        call_count = {"n": 0}
+
+        def fake_migrate(client=None):
+            call_count["n"] += 1
+
+        with unittest.mock.patch.object(
+            stores_mod, "migrate_version_metadata", side_effect=fake_migrate
+        ):
+            ensure_versioning_ready()
+            ensure_versioning_ready()
+            ensure_versioning_ready()
+
+        self.assertEqual(call_count["n"], 1, "migrate_version_metadata should run once per DATA_DIR")
+
+    def test_ensure_versioning_ready_repairs_legacy_parents_only_rows(self):
+        # Simulate legacy data: rows only in parents, missing from documents table
+        doc_id = "legacy_hash_only_parents"
+        self._store_parent(doc_id, "legacy_handbook.pdf", parent_id="p_legacy")
+
+        ensure_versioning_ready()
+
+        docs = get_indexed_docs()
+        found = [d for d in docs if d["doc_id"] == doc_id]
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["version"], 1)
+        self.assertEqual(found[0]["status"], "current")
+        self.assertEqual(found[0]["parent_count"], 1)
+
+    def test_ensure_versioning_ready_runs_again_after_data_dir_change(self):
+        call_count = {"n": 0}
+
+        def fake_migrate(client=None):
+            call_count["n"] += 1
+
+        with unittest.mock.patch.object(
+            stores_mod, "migrate_version_metadata", side_effect=fake_migrate
+        ):
+            ensure_versioning_ready()
+            self.assertEqual(call_count["n"], 1)
+
+            # Change DATA_DIR to a second temp dir
+            second_tmp = tempfile.mkdtemp(prefix="step2_stores_second_")
+            try:
+                with patch.dict(os.environ, {"DATA_DIR": second_tmp}):
+                    # Reset the remembered dir so it re-runs for the new DATA_DIR
+                    stores_mod._versioning_ready_dir = None
+                    ensure_versioning_ready()
+                    self.assertEqual(call_count["n"], 2, "migrate should run again for new DATA_DIR")
+            finally:
+                shutil.rmtree(second_tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

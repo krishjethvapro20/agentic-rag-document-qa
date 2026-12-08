@@ -24,7 +24,7 @@ from agentic_rag.config import (
     LLM_PROVIDER,
 )
 from agentic_rag.ingestion import index_document
-from agentic_rag.stores import get_indexed_docs
+from agentic_rag.stores import get_indexed_docs, ensure_versioning_ready
 from agentic_rag.graph import stream_answer
 
 logger = logging.getLogger("agentic_rag.app")
@@ -293,6 +293,8 @@ def reset_chat_session() -> Tuple[List[Dict[str, str]], str, str, str, str]:
 
 def create_demo() -> gr.Blocks:
     """Builds and returns the Gradio Blocks UI compatible with Gradio 6."""
+    # Ensure versioning (init_db + migrate) runs once so existing docs show in the table
+    ensure_versioning_ready()
     # Preload embedding model in a background thread after all module imports complete
     preload_embeddings_in_background()
 
