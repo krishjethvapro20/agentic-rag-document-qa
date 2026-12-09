@@ -27,7 +27,9 @@ from agentic_rag.config import (
     get_embeddings,
     is_versioning_enabled,
     is_hybrid_enabled,
+    is_rerank_enabled,
 )
+import agentic_rag.reranker as reranker_mod
 from agentic_rag.hybrid import bump_corpus_version, get_bm25_index, reciprocal_rank_fusion
 from agentic_rag.stores import (
     get_qdrant_client,
@@ -471,7 +473,8 @@ def retrieve_parents(
             )
 
         hybrid_enabled = is_hybrid_enabled()
-        candidate_limit = max(top_k * 3, 20) if hybrid_enabled else top_k
+        rerank_enabled = is_rerank_enabled()
+        candidate_limit = max(top_k * 3, 20) if (hybrid_enabled or rerank_enabled) else top_k
 
         search_result = client.query_points(
             collection_name=QDRANT_COLLECTION_NAME,
@@ -484,7 +487,7 @@ def retrieve_parents(
         scored_points = search_result.points
         dense_count = len(scored_points)
         bm25_count = 0
-        ranked_entries: List[Tuple[str, float]] = []
+        candidate_children: List[Dict[str, Any]] = []
 
         if hybrid_enabled:
             bm25_index = get_bm25_index(client, include_superseded=include_superseded)
@@ -492,6 +495,7 @@ def retrieve_parents(
             bm25_count = len(bm25_ids)
             dense_ids: List[str] = []
             parent_by_child: Dict[str, str] = dict(bm25_index.parent_by_child)
+            text_by_child: Dict[str, str] = dict(getattr(bm25_index, "text_by_child", {}) or {})
             dense_score_by_child: Dict[str, float] = {}
             for pt in scored_points:
                 payload = pt.payload or {}
@@ -500,16 +504,57 @@ def retrieve_parents(
                 dense_score_by_child[cid] = float(pt.score) if hasattr(pt, "score") and pt.score is not None else 0.0
                 if payload.get("parent_id"):
                     parent_by_child[cid] = str(payload["parent_id"])
-            fused = reciprocal_rank_fusion([dense_ids, bm25_ids], k=60, top_n=top_k)
+                if payload.get("text"):
+                    text_by_child[cid] = str(payload["text"])
+            fused_pool_limit = candidate_limit if rerank_enabled else top_k
+            fused = reciprocal_rank_fusion([dense_ids, bm25_ids], k=60, top_n=fused_pool_limit)
             for cid, fused_score in fused:
                 pid = parent_by_child.get(cid)
                 if pid:
-                    ranked_entries.append((pid, dense_score_by_child.get(cid, fused_score)))
+                    candidate_children.append({
+                        "child_id": cid,
+                        "parent_id": pid,
+                        "text": text_by_child.get(cid),
+                        "score": dense_score_by_child.get(cid, fused_score),
+                    })
         else:
             for pt in scored_points:
                 if pt.payload and "parent_id" in pt.payload:
                     score_val = float(pt.score) if hasattr(pt, "score") and pt.score is not None else 0.0
-                    ranked_entries.append((pt.payload["parent_id"], score_val))
+                    candidate_children.append({
+                        "child_id": str(pt.payload.get("child_id") or pt.id),
+                        "parent_id": pt.payload["parent_id"],
+                        "text": pt.payload.get("text"),
+                        "score": score_val,
+                    })
+
+        kept_children = candidate_children[:top_k]
+        parent_rerank_scores: Dict[str, float] = {}
+        rerank_ran = False
+        pool_size = len(candidate_children)
+        if rerank_enabled:
+            pool = [c for c in candidate_children if c.get("text")]
+            pool_size = len(pool)
+            if pool:
+                try:
+                    reranker = reranker_mod.get_reranker()
+                    pairs = [(query, str(c["text"])) for c in pool]
+                    rerank_scores = [float(s) for s in reranker.predict(pairs)]
+                    if len(rerank_scores) != len(pool):
+                        raise ValueError(f"Reranker returned {len(rerank_scores)} scores for {len(pool)} pairs")
+                    order = sorted(range(len(pool)), key=lambda i: rerank_scores[i], reverse=True)
+                    kept_children = [pool[i] for i in order[:top_k]]
+                    for i in order[:top_k]:
+                        pid = pool[i]["parent_id"]
+                        parent_rerank_scores[pid] = max(rerank_scores[i], parent_rerank_scores.get(pid, float("-inf")))
+                    rerank_ran = True
+                except Exception as e:
+                    logger.warning(f"Reranking failed, falling back to un-reranked order: {e}")
+                    kept_children = candidate_children[:top_k]
+                    parent_rerank_scores = {}
+                    rerank_ran = False
+
+        ranked_entries: List[Tuple[str, float]] = [(c["parent_id"], c["score"]) for c in kept_children]
 
         # Collect unique parent IDs while preserving ranking
         unique_parent_ids: List[str] = []
@@ -528,10 +573,13 @@ def retrieve_parents(
         logger.info(
             f"Retrieval mode={retrieval_mode} dense={dense_count} bm25={bm25_count} | Query: '{query[:40]}' | Retrieved {len(ranked_entries)} children -> {len(unique_parent_ids)} unique parents (include_superseded: {include_superseded})"
         )
+        logger.info(f"rerank={'on' if rerank_ran else 'off'} pool={pool_size} kept={len(kept_children)}")
 
         parents = get_parents_by_ids(unique_parent_ids)
         for p in parents:
             p["similarity_score"] = parent_sim.get(p["parent_id"], 0.0)
+            if rerank_ran:
+                p["rerank_score"] = parent_rerank_scores.get(p["parent_id"], 0.0)
             p["is_relevant"] = False  # Set by grader
         return parents
     except Exception as e:
