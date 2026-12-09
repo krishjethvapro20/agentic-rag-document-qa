@@ -24,7 +24,7 @@ from agentic_rag.config import (
     LLM_PROVIDER,
 )
 from agentic_rag.ingestion import index_document
-from agentic_rag.stores import get_indexed_docs, ensure_versioning_ready
+from agentic_rag.stores import get_indexed_docs, ensure_versioning_ready, mark_doc_status, delete_document, sync_qdrant_doc_payload_for_doc
 from agentic_rag.graph import stream_answer
 
 logger = logging.getLogger("agentic_rag.app")
@@ -70,18 +70,61 @@ def format_indexed_docs_markdown() -> str:
         if not docs:
             return "*No documents indexed yet. Upload a PDF or TXT document to begin.*"
 
-        lines = ["| Document | Pages | Chunks |", "|---|---|---|"]
+        lines = ["| Document | Family | Version | Status | Pages | Chunks |", "|---|---|---|---|---|---|"]
         for d in docs:
             page_range = f"{d['min_page']}-{d['max_page']}" if d['min_page'] != d['max_page'] else str(d['min_page'])
-            lines.append(f"| `{d['source']}` | {page_range} | {d['parent_count']} |")
+            lines.append(f"| `{d['source']}` | {d['doc_family']} | {d['version']} | {d['status']} | {page_range} | {d['parent_count']} |")
         return "\n".join(lines)
     except Exception as e:
         logger.error(f"Error formatting indexed documents: {e}", exc_info=True)
         return "*Error loading indexed documents.*"
 
 
+def _demo_mode() -> bool:
+    return os.environ.get("DEMO_MODE", "false").lower() in ("1", "true", "yes")
+
+
+def _dropdown_choices():
+    return [(f"{d['source']} (v{d['version']} - {d['status']})", d['doc_id']) for d in get_indexed_docs()]
+
+
+def handle_mark_superseded(doc_id: str):
+    if _demo_mode():
+        return "DEMO_MODE: actions disabled.", get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
+    docs = get_indexed_docs()
+    target = next((d for d in docs if d['doc_id'] == doc_id), None)
+    if target is None:
+        return "Document not found.", get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
+    family = target['doc_family']
+    current_of_family = [d for d in docs if d['doc_family'] == family and d['status'] == 'current']
+    if len(current_of_family) <= 1 and target['status'] == 'current':
+        return "Blocked: this is the only current document of its family.", get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
+    mark_doc_status(doc_id, 'superseded')
+    try:
+        from agentic_rag.stores import get_qdrant_client
+        sync_qdrant_doc_payload_for_doc(get_qdrant_client(), doc_id)
+    except Exception as e:
+        logger.error(f"Qdrant sync error: {e}", exc_info=True)
+        return f"Marked superseded (Qdrant sync error: {e}).", get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
+    return "Marked superseded.", get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
+
+
+def handle_delete_document(doc_id: str):
+    if _demo_mode():
+        return "DEMO_MODE: actions disabled.", get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
+    res = delete_document(doc_id)
+    promoted = res.get('promoted')
+    if promoted:
+        msg = f"Deleted. Promoted v{promoted['version']} to current."
+    else:
+        msg = "Deleted."
+    return msg, get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
+
+
 def handle_file_upload(files: List[Any]) -> Tuple[str, str]:
     """Indexes multiple uploaded files into Qdrant and SQLite with status report."""
+    if _demo_mode():
+        return "DEMO_MODE: uploads disabled.", format_indexed_docs_markdown()
     if not files:
         return "⚠️ No files selected. Please upload PDF or TXT files.", format_indexed_docs_markdown()
 
@@ -321,6 +364,8 @@ def create_demo() -> gr.Blocks:
         with gr.Row():
             # ================= LEFT SIDEBAR =================
             with gr.Column(scale=1):
+                if _demo_mode():
+                    gr.Markdown("⚠️ **DEMO_MODE: actions disabled.**")
                 gr.Markdown("### 📄 Document Ingestion")
                 file_input = gr.File(
                     label="Upload PDF or TXT Documents",
@@ -332,6 +377,14 @@ def create_demo() -> gr.Blocks:
 
                 gr.Markdown("### 📚 Indexed Documents")
                 indexed_table = gr.Markdown(value=format_indexed_docs_markdown)
+
+                doc_dropdown = gr.Dropdown(
+                    choices=_dropdown_choices(),
+                    label="Select Document",
+                )
+                mark_superseded_btn = gr.Button("Mark Superseded", interactive=not _demo_mode())
+                delete_doc_btn = gr.Button("Delete Document", interactive=not _demo_mode())
+                doc_status_box = gr.Textbox(label="Status", interactive=False)
 
                 new_chat_btn = gr.Button("🔄 New Chat", variant="secondary")
 
@@ -370,10 +423,22 @@ def create_demo() -> gr.Blocks:
                     ex3_btn = gr.Button(EXAMPLE_QUESTIONS[2], size="sm")
 
         # Event Wire-ups
+        def _on_index(files):
+            status, table = handle_file_upload(files)
+            return status, table, gr.update(choices=_dropdown_choices(), value=None)
+
+        def _on_mark_superseded(doc_id):
+            msg, table, choices = handle_mark_superseded(doc_id)
+            return msg, format_indexed_docs_markdown(), choices
+
+        def _on_delete(doc_id):
+            msg, table, choices = handle_delete_document(doc_id)
+            return msg, format_indexed_docs_markdown(), choices
+
         index_btn.click(
-            fn=handle_file_upload,
+            fn=_on_index,
             inputs=[file_input],
-            outputs=[index_status, indexed_table]
+            outputs=[index_status, indexed_table, doc_dropdown]
         )
 
         msg_inputs = [user_input, chatbot, session_thread_id]
@@ -395,7 +460,16 @@ def create_demo() -> gr.Blocks:
             outputs=[chatbot, user_input, status_badge, session_thread_id, trace_display]
         )
 
-        # Example question buttons populate input textbox
+        mark_superseded_btn.click(
+            fn=_on_mark_superseded,
+            inputs=[doc_dropdown],
+            outputs=[doc_status_box, indexed_table, doc_dropdown]
+        )
+        delete_doc_btn.click(
+            fn=_on_delete,
+            inputs=[doc_dropdown],
+            outputs=[doc_status_box, indexed_table, doc_dropdown]
+        )
         ex1_btn.click(fn=lambda: EXAMPLE_QUESTIONS[0], outputs=[user_input])
         ex2_btn.click(fn=lambda: EXAMPLE_QUESTIONS[1], outputs=[user_input])
         ex3_btn.click(fn=lambda: EXAMPLE_QUESTIONS[2], outputs=[user_input])

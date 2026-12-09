@@ -410,15 +410,14 @@ def sync_qdrant_doc_payload_for_doc(client: QdrantClient, doc_id: str) -> None:
                 "version": meta["version"],
                 "status": meta["status"],
             },
-            points_selector=models.FilterSelector(
-                filter=models.Filter(
-                    must=[
-                        models.FieldCondition(
-                            key="doc_id", match=models.MatchValue(value=doc_id)
-                        )
-                    ]
-                )
+            points=models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="doc_id", match=models.MatchValue(value=doc_id)
+                    )
+                ]
             ),
+            wait=True,
         )
     except Exception as e:
         logger.warning(f"Failed to sync payload for doc_id {doc_id}: {e}")
