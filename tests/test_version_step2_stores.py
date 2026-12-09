@@ -689,7 +689,7 @@ class TestVersionStep4Ingestion(unittest.TestCase):
 class TestVersionStep5Retrieval(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.mkdtemp(prefix="step5_retrieval_")
-        self.environ_patch = patch.dict(os.environ, {"DATA_DIR": self.tmpdir})
+        self.environ_patch = patch.dict(os.environ, {"DATA_DIR": self.tmpdir, "RERANK_ENABLED": "false"})
         self.environ_patch.start()
         close_qdrant()
         stores_mod._versioning_ready_dir = None

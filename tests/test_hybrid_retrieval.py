@@ -38,7 +38,7 @@ class TestHybridRetrievalPhase3a(unittest.TestCase):
         self.tmpdir = tempfile.mkdtemp(prefix="hybrid_retrieval_")
         self.environ_patch = patch.dict(
             os.environ,
-            {"DATA_DIR": self.tmpdir, "HYBRID_ENABLED": "true", "VERSIONING_ENABLED": "true"},
+            {"DATA_DIR": self.tmpdir, "HYBRID_ENABLED": "true", "VERSIONING_ENABLED": "true", "RERANK_ENABLED": "false"},
         )
         self.environ_patch.start()
         close_qdrant()

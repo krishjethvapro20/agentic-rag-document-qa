@@ -51,9 +51,16 @@ def bump_corpus_version() -> int:
 
 
 class BM25Index:
-    def __init__(self, child_ids: List[str], parent_by_child: Dict[str, str], tokenized_corpus: List[List[str]]):
+    def __init__(
+        self,
+        child_ids: List[str],
+        parent_by_child: Dict[str, str],
+        tokenized_corpus: List[List[str]],
+        text_by_child: Optional[Dict[str, str]] = None,
+    ):
         self.child_ids = child_ids
         self.parent_by_child = parent_by_child
+        self.text_by_child = text_by_child or {}
         self._bm25 = BM25Okapi(tokenized_corpus) if tokenized_corpus else None
 
     def search(self, query: str, top_n: int) -> List[str]:
@@ -99,6 +106,7 @@ def build_bm25_index(client: Any, include_superseded: bool = False) -> BM25Index
     query_filter = _status_filter(include_superseded)
     child_ids: List[str] = []
     parent_by_child: Dict[str, str] = {}
+    text_by_child: Dict[str, str] = {}
     tokenized_corpus: List[List[str]] = []
     offset = None
     while True:
@@ -121,13 +129,14 @@ def build_bm25_index(client: Any, include_superseded: bool = False) -> BM25Index
                 continue
             child_id = str(payload.get("child_id") or pt.id)
             child_ids.append(child_id)
+            text_by_child[child_id] = str(text)
             if payload.get("parent_id"):
                 parent_by_child[child_id] = str(payload["parent_id"])
             tokenized_corpus.append(tokenize(str(text)))
         offset = scroll_result[1] if isinstance(scroll_result, tuple) else scroll_result.next_page_offset
         if offset is None:
             break
-    return BM25Index(child_ids, parent_by_child, tokenized_corpus)
+    return BM25Index(child_ids, parent_by_child, tokenized_corpus, text_by_child)
 
 
 def get_bm25_index(client: Any, include_superseded: bool = False) -> BM25Index:
