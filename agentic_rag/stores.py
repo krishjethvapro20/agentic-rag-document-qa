@@ -24,6 +24,7 @@ from agentic_rag.config import (
     QDRANT_COLLECTION_NAME,
     EMBEDDING_DIMENSION,
 )
+from agentic_rag.hybrid import bump_corpus_version
 
 logger = logging.getLogger("agentic_rag.stores")
 
@@ -419,6 +420,7 @@ def sync_qdrant_doc_payload_for_doc(client: QdrantClient, doc_id: str) -> None:
             ),
             wait=True,
         )
+        bump_corpus_version()
     except Exception as e:
         logger.warning(f"Failed to sync payload for doc_id {doc_id}: {e}")
 
@@ -511,6 +513,7 @@ def mark_family_superseded(doc_family: str, exclude_doc_id: Optional[str] = None
                     (doc_family,),
                 )
             conn.commit()
+            bump_corpus_version()
     except Exception as e:
         logger.warning(f"Could not mark family {doc_family} superseded: {e}")
 
@@ -525,6 +528,7 @@ def mark_doc_status(doc_id: str, status: str) -> None:
                 (status, doc_id),
             )
             conn.commit()
+            bump_corpus_version()
     except Exception as e:
         logger.warning(f"Could not mark doc {doc_id} status={status}: {e}")
 
@@ -597,4 +601,5 @@ def delete_document(doc_id: str) -> Dict[str, Any]:
             sync_qdrant_doc_payload_for_doc(client, target["doc_id"])
             promoted = target
 
+    bump_corpus_version()
     return {"status": "deleted", "doc_id": doc_id, "promoted": promoted}
