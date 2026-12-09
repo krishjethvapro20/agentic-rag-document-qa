@@ -16,6 +16,7 @@ sentence-transformers==6.1.0
 
 # Vector Database (Local persistent embedded mode)
 qdrant-client==1.19.1
+rank-bm25==0.2.2
 
 # Document Ingestion & Chunking
 pypdf==6.21.1

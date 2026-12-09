@@ -26,7 +26,9 @@ from agentic_rag.config import (
     QDRANT_COLLECTION_NAME,
     get_embeddings,
     is_versioning_enabled,
+    is_hybrid_enabled,
 )
+from agentic_rag.hybrid import bump_corpus_version, get_bm25_index, reciprocal_rank_fusion
 from agentic_rag.stores import (
     get_qdrant_client,
     ensure_versioning_ready,
@@ -366,6 +368,7 @@ def index_document(file_path: str) -> Dict[str, Any]:
         if notice:
             result["notice"] = notice
 
+        bump_corpus_version()
         return result
     except Exception as e:
         # Clean up any partial writes so the older version stays current
@@ -467,34 +470,63 @@ def retrieve_parents(
                 ]
             )
 
+        hybrid_enabled = is_hybrid_enabled()
+        candidate_limit = max(top_k * 3, 20) if hybrid_enabled else top_k
+
         search_result = client.query_points(
             collection_name=QDRANT_COLLECTION_NAME,
             query=query_vector,
-            limit=top_k,
+            limit=candidate_limit,
             with_payload=True,
             query_filter=query_filter
         )
 
         scored_points = search_result.points
+        dense_count = len(scored_points)
+        bm25_count = 0
+        ranked_entries: List[Tuple[str, float]] = []
 
-        # Collect unique parent IDs while preserving cosine similarity ranking
+        if hybrid_enabled:
+            bm25_index = get_bm25_index(client, include_superseded=include_superseded)
+            bm25_ids = bm25_index.search(query, candidate_limit)
+            bm25_count = len(bm25_ids)
+            dense_ids: List[str] = []
+            parent_by_child: Dict[str, str] = dict(bm25_index.parent_by_child)
+            dense_score_by_child: Dict[str, float] = {}
+            for pt in scored_points:
+                payload = pt.payload or {}
+                cid = str(payload.get("child_id") or pt.id)
+                dense_ids.append(cid)
+                dense_score_by_child[cid] = float(pt.score) if hasattr(pt, "score") and pt.score is not None else 0.0
+                if payload.get("parent_id"):
+                    parent_by_child[cid] = str(payload["parent_id"])
+            fused = reciprocal_rank_fusion([dense_ids, bm25_ids], k=60, top_n=top_k)
+            for cid, fused_score in fused:
+                pid = parent_by_child.get(cid)
+                if pid:
+                    ranked_entries.append((pid, dense_score_by_child.get(cid, fused_score)))
+        else:
+            for pt in scored_points:
+                if pt.payload and "parent_id" in pt.payload:
+                    score_val = float(pt.score) if hasattr(pt, "score") and pt.score is not None else 0.0
+                    ranked_entries.append((pt.payload["parent_id"], score_val))
+
+        # Collect unique parent IDs while preserving ranking
         unique_parent_ids: List[str] = []
         parent_sim: Dict[str, float] = {}
         seen = set()
 
-        for pt in scored_points:
-            if pt.payload and "parent_id" in pt.payload:
-                pid = pt.payload["parent_id"]
-                score_val = float(pt.score) if hasattr(pt, "score") and pt.score is not None else 0.0
-                if pid not in seen:
-                    seen.add(pid)
-                    unique_parent_ids.append(pid)
-                    parent_sim[pid] = score_val
-                else:
-                    parent_sim[pid] = max(parent_sim.get(pid, 0.0), score_val)
+        for pid, score_val in ranked_entries:
+            if pid not in seen:
+                seen.add(pid)
+                unique_parent_ids.append(pid)
+                parent_sim[pid] = score_val
+            else:
+                parent_sim[pid] = max(parent_sim.get(pid, 0.0), score_val)
 
+        retrieval_mode = "hybrid" if hybrid_enabled else "dense"
         logger.info(
-            f"Query: '{query[:40]}' | Retrieved {len(scored_points)} children -> {len(unique_parent_ids)} unique parents (include_superseded: {include_superseded})"
+            f"Retrieval mode={retrieval_mode} dense={dense_count} bm25={bm25_count} | Query: '{query[:40]}' | Retrieved {len(ranked_entries)} children -> {len(unique_parent_ids)} unique parents (include_superseded: {include_superseded})"
         )
 
         parents = get_parents_by_ids(unique_parent_ids)
