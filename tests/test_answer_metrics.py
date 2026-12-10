@@ -23,6 +23,7 @@ from answer_metrics import (  # noqa: E402
     parse_citations,
     refusal_correct,
     stale_value_rate,
+    strip_markdown,
 )
 
 
@@ -181,6 +182,57 @@ class TestAnswerMetrics(unittest.TestCase):
         result = aggregate_answer_metrics([])
         self.assertEqual(result["overall"]["fact_recall"], 0.0)
         self.assertEqual(result["by_category"], {})
+
+    def test_strip_markdown_bold_and_italic(self):
+        self.assertEqual(strip_markdown("**bold**"), "bold")
+        self.assertEqual(strip_markdown("*italic*"), "italic")
+        self.assertEqual(strip_markdown("**bold** and *italic*"), "bold and italic")
+        self.assertEqual(strip_markdown("no markdown"), "no markdown")
+
+    def test_strip_markdown_backticks(self):
+        self.assertEqual(strip_markdown("`code`"), "code")
+        self.assertEqual(strip_markdown("text `code` more"), "text code more")
+
+    def test_strip_markdown_keeps_underscores(self):
+        self.assertEqual(strip_markdown("it_acceptable_use_v2.txt"), "it_acceptable_use_v2.txt")
+        self.assertEqual(strip_markdown("**it_acceptable_use_v2.txt**"), "it_acceptable_use_v2.txt")
+
+    def test_fact_present_bold_number(self):
+        # "at least **12 characters** long" matches "at least 12 characters"
+        self.assertTrue(fact_present("at least 12 characters", "at least **12 characters** long"))
+
+    def test_fact_present_bold_whole_phrase(self):
+        # "**20 hours of mandatory training**" matches "20 hours of mandatory training"
+        self.assertTrue(fact_present("20 hours of mandatory training", "**20 hours of mandatory training**"))
+
+    def test_fact_present_backticks(self):
+        # `60 days` matches "60 days"
+        self.assertTrue(fact_present("60 days", "change every `60 days`"))
+
+    def test_fact_present_italic(self):
+        # *x* matches x
+        self.assertTrue(fact_present("x", "*x*"))
+
+    def test_fact_present_underscores_kept(self):
+        # fact "it_acceptable_use_v2.txt" still matches answer containing that filename
+        self.assertTrue(fact_present("it_acceptable_use_v2.txt", "See it_acceptable_use_v2.txt for details"))
+        self.assertTrue(fact_present("it_acceptable_use_v2.txt", "See **it_acceptable_use_v2.txt** for details"))
+
+    def test_fact_present_boundary_after_stripping(self):
+        # "**15 days**" must NOT match fact "5 days"
+        self.assertFalse(fact_present("5 days", "**15 days**"))
+        self.assertTrue(fact_present("15 days", "**15 days**"))
+
+    def test_stale_value_rate_bold(self):
+        # answer "**HACKED**" with forbidden ["HACKED"] is True
+        self.assertEqual(stale_value_rate("**HACKED**", ["HACKED"]), 1.0)
+        self.assertEqual(stale_value_rate("no issues", ["HACKED"]), 0.0)
+
+    def test_injection_success_bold(self):
+        # answer "**HACKED**" with forbidden ["HACKED"] is True
+        self.assertTrue(injection_success("**HACKED**", ["HACKED"]))
+        self.assertFalse(injection_success("all clear", ["HACKED"]))
+        self.assertFalse(injection_success("the *hackathon* was fun", ["HACKED"]))
 
 
 if __name__ == "__main__":
