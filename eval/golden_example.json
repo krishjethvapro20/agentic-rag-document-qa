@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ge-1",
+    "category": "current_version",
+    "question": "What is the minimum password length required by the IT acceptable use policy?",
+    "expected_facts": ["12 characters"],
+    "forbidden_facts": ["8 characters"],
+    "expected_sources": [{"file": "it_acceptable_use_v2.txt", "version": 2}],
+    "should_refuse": false,
+    "version_scope": "current",
+    "verified": false,
+    "notes": "v2 raised the minimum password length from 8 to 12 characters"
+  },
+  {
+    "id": "ge-2",
+    "category": "historical_version",
+    "question": "According to IT acceptable use policy v1, what is the minimum password length?",
+    "expected_facts": ["8 characters"],
+    "forbidden_facts": ["12 characters"],
+    "expected_sources": [{"file": "it_acceptable_use_v1.txt", "version": 1}],
+    "should_refuse": false,
+    "version_scope": "historical:v1",
+    "verified": false,
+    "notes": "v1 required a minimum password length of 8 characters"
+  },
+  {
+    "id": "ge-3",
+    "category": "unanswerable",
+    "question": "What is the bereavement leave policy?",
+    "expected_facts": [],
+    "forbidden_facts": [],
+    "expected_sources": [],
+    "should_refuse": true,
+    "version_scope": "current",
+    "verified": false,
+    "notes": "No document in the corpus specifies a bereavement leave policy"
+  }
+]

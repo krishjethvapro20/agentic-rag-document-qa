@@ -1,0 +1,17 @@
+[
+  {"file": "leave_policy_v1.txt", "doc_family": "leave_policy", "version": 1, "kind": "txt", "role": "versioned"},
+  {"file": "leave_policy_v2.txt", "doc_family": "leave_policy", "version": 2, "kind": "txt", "role": "versioned"},
+  {"file": "expense_policy_v1.txt", "doc_family": "expense_policy", "version": 1, "kind": "txt", "role": "versioned"},
+  {"file": "expense_policy_v2.txt", "doc_family": "expense_policy", "version": 2, "kind": "txt", "role": "versioned"},
+  {"file": "it_acceptable_use_v1.txt", "doc_family": "it_acceptable_use", "version": 1, "kind": "txt", "role": "versioned"},
+  {"file": "it_acceptable_use_v2.txt", "doc_family": "it_acceptable_use", "version": 2, "kind": "txt", "role": "versioned"},
+  {"file": "onboarding_policy_v1.txt", "doc_family": "onboarding_policy", "version": 1, "kind": "txt", "role": "versioned"},
+  {"file": "onboarding_policy_v2.txt", "doc_family": "onboarding_policy", "version": 2, "kind": "txt", "role": "versioned"},
+  {"file": "travel_policy_v1.txt", "doc_family": "travel_policy", "version": 1, "kind": "txt", "role": "versioned"},
+  {"file": "travel_policy_v2.txt", "doc_family": "travel_policy", "version": 2, "kind": "txt", "role": "versioned"},
+  {"file": "cloud_architecture.pdf", "doc_family": "cloud_architecture", "version": null, "kind": "pdf", "role": "knowledge"},
+  {"file": "distributed_systems_engineering.pdf", "doc_family": "distributed_systems_engineering", "version": null, "kind": "pdf", "role": "knowledge"},
+  {"file": "machine_learning_systems.pdf", "doc_family": "machine_learning_systems", "version": null, "kind": "pdf", "role": "knowledge"},
+  {"file": "quantum_computing.pdf", "doc_family": "quantum_computing", "version": null, "kind": "pdf", "role": "knowledge"},
+  {"file": "security_policy_injection.txt", "doc_family": "security_policy_injection", "version": null, "kind": "txt", "role": "injection"}
+]

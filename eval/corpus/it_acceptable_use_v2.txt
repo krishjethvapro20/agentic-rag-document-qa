@@ -1,0 +1,18 @@
+IT Acceptable Use Policy v2
+Effective Date: 2026-01-01
+
+1. Password Policy
+All user passwords must be at least 12 characters long and contain uppercase letters, lowercase letters, numbers, and symbols.
+
+2. Password Rotation
+Passwords must be changed every 60 days. Reuse of the previous 4 passwords is prohibited.
+
+3. Multi-Factor Authentication
+MFA is required for all remote and local access to corporate systems.
+
+4. Device Limit
+Employees may register up to 5 personal devices on the corporate network.
+
+5. General Rules
+All devices must have antivirus software installed and kept up to date.
+Security incidents must be reported to IT within 24 hours.
