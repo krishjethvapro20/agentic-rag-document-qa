@@ -36,6 +36,22 @@ except Exception:  # pragma: no cover - fallback when agentic_rag deps are unava
     )
 
 
+def strip_markdown(text):
+    """Remove markdown emphasis: asterisks (* and **) and backticks only.
+    
+    Does NOT remove underscores (filenames like it_acceptable_use_v2.txt contain them)
+    and does not remove other characters.
+    """
+    if not text:
+        return ""
+    # Remove **...** and *...* (but not underscores)
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    text = re.sub(r"\*(.+?)\*", r"\1", text)
+    # Remove `...` backticks
+    text = re.sub(r"`(.+?)`", r"\1", text)
+    return text
+
+
 def normalize_text(s):
     """Lowercase, collapse whitespace, apply the shared unicode map."""
     return _normalize_text(s)
@@ -46,6 +62,8 @@ def fact_present(fact, answer):
 
     So "5 days" does NOT match "15 days".
     """
+    fact = strip_markdown(fact)
+    answer = strip_markdown(answer)
     norm_fact = normalize_text(fact)
     norm_answer = normalize_text(answer)
     if not norm_fact:
