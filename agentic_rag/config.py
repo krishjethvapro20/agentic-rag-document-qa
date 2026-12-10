@@ -112,6 +112,9 @@ def is_rerank_enabled() -> bool:
     return os.getenv("RERANK_ENABLED", "true").lower() in ("true", "1", "yes")
 
 # Injection Guard
+def is_guard_enabled() -> bool:
+    return os.getenv("GUARD_ENABLED", "true").lower() in ("true", "1", "yes")
+
 def is_injection_guard_enabled() -> bool:
     return os.getenv("INJECTION_GUARD", "true").lower() in ("true", "1", "yes")
 

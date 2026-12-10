@@ -84,10 +84,15 @@ def build_graph(force_recompile: bool = False):
     workflow.add_edge("summarize_check", "planner")
 
     # planner -> Map Step (parallel sub-query workers)
+    def _route_after_planner(state: AgentState):
+        if state.get("guard_refusal"):
+            return "guard_end"
+        return fan_out_retrieval(state)
+
     workflow.add_conditional_edges(
         "planner",
-        fan_out_retrieval,
-        ["retrieve_worker"]
+        _route_after_planner,
+        {"guard_end": END},
     )
 
     # retrieve_worker -> Reduce Step (feeds into grader)
@@ -148,6 +153,7 @@ def stream_answer(
         "llm_calls": 0,
         "include_superseded": False,
         "version_conflicts": [],
+        "injection_flags": [],
     }
 
     final_answer = ""
@@ -170,12 +176,17 @@ def stream_answer(
                     continue
 
                 if node_name == "planner":
+                    if node_update.get("guard_refusal"):
+                        msgs = node_update.get("messages", [])
+                        if msgs:
+                            final_answer = msgs[-1].content
                     accumulated_trace["standalone_query"] = node_update.get("query", question)
                     raw_sq = node_update.get("sub_queries", [question])
                     sq_list = [q.get("sub_query", str(q)) if isinstance(q, dict) else str(q) for q in raw_sq]
                     accumulated_trace["sub_queries"] = sq_list
                     accumulated_trace["include_superseded"] = node_update.get("include_superseded", False)
                     accumulated_trace["version_conflicts"] = node_update.get("version_conflicts", [])
+                    accumulated_trace["injection_flags"] = node_update.get("injection_flags", [])
                     yield {"type": "status", "content": f"Searching documents ({len(sq_list)} query/queries)..."}
                     yield {
                         "type": "trace",
@@ -193,6 +204,7 @@ def stream_answer(
                     sq_results = node_update.get("sub_query_results", [])
                     accumulated_trace["coverage"] = cov
                     accumulated_trace["sub_query_results"] = sq_results
+                    accumulated_trace["injection_flags"] = node_update.get("injection_flags", [])
                     suff = sum(1 for r in sq_results if r.get("sufficient"))
                     tot = len(sq_results)
                     cov_label = f"{suff}/{tot}" if tot > 0 else f"{cov:.0%}"
