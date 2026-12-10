@@ -285,8 +285,12 @@ def write_calibration_sample(path, sample):
     os.replace(temp_path, path)
 
 
-def merge_existing_judge_results(items, existing_items):
-    """Copy saved judge verdicts into items by id. Returns judged id set."""
+def merge_existing_judge_results(items, existing_items, retry_errors=True):
+    """Copy saved judge verdicts into items by id. Returns judged id set.
+
+    Items with an "error" verdict are copied but, when retry_errors is
+    true, are not counted as judged so --resume retries them.
+    """
     existing_by_id = {
         item.get("id"): item for item in existing_items if isinstance(item, dict)
     }
@@ -297,7 +301,12 @@ def merge_existing_judge_results(items, existing_items):
             for key in (JUDGE_FAITHFULNESS_KEY, JUDGE_CORRECTNESS_KEY):
                 if key in existing:
                     item[key] = copy.deepcopy(existing[key])
-            done_ids.add(item.get("id"))
+            has_error = any(
+                _verdict(existing, key) == "error"
+                for key in (JUDGE_FAITHFULNESS_KEY, JUDGE_CORRECTNESS_KEY)
+            )
+            if not (retry_errors and has_error):
+                done_ids.add(item.get("id"))
     return done_ids
 
 
@@ -333,6 +342,8 @@ def main(argv=None, invoke_fn=None):
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--retry-errors", dest="retry_errors", action="store_true", default=True)
+    parser.add_argument("--no-retry-errors", dest="retry_errors", action="store_false")
     args = parser.parse_args(argv)
 
     input_header, answer_items = load_answers(args.input)
@@ -349,7 +360,7 @@ def main(argv=None, invoke_fn=None):
     done_ids = set()
     if args.resume and Path(args.output).exists():
         _, existing_items = load_answers(args.output)
-        done_ids = merge_existing_judge_results(items, existing_items)
+        done_ids = merge_existing_judge_results(items, existing_items, retry_errors=args.retry_errors)
 
     save_judge_output(args.output, header, items)
 

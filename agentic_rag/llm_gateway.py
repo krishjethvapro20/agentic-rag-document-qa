@@ -293,6 +293,11 @@ class CallBudget:
             self._calls_this_query = 0
             self._provider_attempts = 0
 
+    def reset_provider_attempts(self):
+        """Reset the provider-attempt counter for a new logical call."""
+        with self._lock:
+            self._provider_attempts = 0
+
     def increment_logical(self) -> int:
         with self._lock:
             self._calls_this_query += 1
@@ -643,6 +648,7 @@ class LLMGateway:
 
         # Check logical call budget
         self.budget.increment_logical()
+        self.budget.reset_provider_attempts()
         # Count one logical call per gateway invocation (cache hits included).
         llm_tracker.increment(node_name)
 

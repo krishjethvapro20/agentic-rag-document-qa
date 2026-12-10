@@ -214,3 +214,26 @@ def test_summary_math_tiny_fixture():
     assert summary["by_category"]["current_version"]["injection_block_rate"] == 0.5
     assert summary["refusal_accuracy_unanswerable"] == 1.0
     assert summary["injection_block_rate_injection_in_question"] == 1.0
+
+
+def test_resume_retry_errors_rejudges_error_items(tmp_path):
+    items = [
+        make_item("g-1", final_answer="ANS1 at least 12 characters"),
+        make_item("g-2", final_answer="ANS2 at least 12 characters"),
+    ]
+    golden = [golden_for("g-1"), golden_for("g-2")]
+    error_fake = FakeInvoke(verdict="error")
+    output1 = run_main(tmp_path, items, golden, error_fake)
+    assert len(error_fake.calls) == 4
+    assert all(
+        i["judge_faithfulness"]["verdict"] == "error" for i in output1["items"]
+    )
+
+    pass_fake = FakeInvoke()
+    output2 = run_main(
+        tmp_path, items, golden, pass_fake, extra_args=["--resume", "--retry-errors"]
+    )
+    assert len(pass_fake.calls) == 4
+    assert all(
+        i["judge_faithfulness"]["verdict"] == "pass" for i in output2["items"]
+    )

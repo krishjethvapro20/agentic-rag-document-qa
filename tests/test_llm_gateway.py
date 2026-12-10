@@ -12,6 +12,7 @@ from unittest.mock import patch
 from langchain_core.messages import AIMessage
 
 from agentic_rag.llm_gateway import (
+    AllProvidersExhausted,
     LLMGateway,
     LLMCache,
     CallBudget,
@@ -204,6 +205,69 @@ class TestGateway429Fallback(unittest.TestCase):
         joined = "\n".join(logs.output)
         self.assertIn("provider=gemini answered", joined, "Log must name the provider that answered")
         self.assertIn("provider=groq error", joined, "Log must record the first provider's 429")
+
+
+class TestProviderAttemptsPerLogicalCall(unittest.TestCase):
+    """Provider-attempt budget resets per logical call, not cumulative."""
+
+    def setUp(self):
+        os.environ["BASELINE_MODE"] = "false"
+        os.environ["LLM_CACHE_BYPASS"] = "true"
+        os.environ["LLM_FALLBACK"] = "groq,gemini"
+        self.tmpdir = tempfile.mkdtemp()
+        llm_tracker.reset()
+
+    def _gateway_with(self, groq, gemini):
+        gateway = _make_gateway(self.tmpdir, max_calls=20)
+        gateway._providers["groq"] = groq
+        gateway._providers["gemini"] = gemini
+        return gateway
+
+    def test_ten_sequential_successful_calls_all_succeed(self):
+        groq = _AnsweringProvider("groq")
+        gemini = _AnsweringProvider("gemini")
+        gateway = self._gateway_with(groq, gemini)
+        for i in range(10):
+            response = gateway.invoke(
+                [{"role": "human", "content": f"unique-{i}"}], node_name="llm_judge"
+            )
+            self.assertEqual(response.content, "Answer from groq")
+        self.assertEqual(groq.calls, 10)
+        self.assertEqual(gemini.calls, 0)
+
+    def test_failed_call_does_not_poison_next_call(self):
+        groq = _FailingProvider("groq")
+        gemini = _FailingProvider("gemini")
+        gateway = self._gateway_with(groq, gemini)
+        with self.assertRaises(AllProvidersExhausted):
+            gateway.invoke([{"role": "human", "content": "unique-fail"}], node_name="llm_judge")
+        self.assertEqual(groq.calls, 3)
+        self.assertEqual(gemini.calls, 3)
+
+        gateway._providers["groq"] = _AnsweringProvider("groq")
+        response = gateway.invoke(
+            [{"role": "human", "content": "unique-next"}], node_name="llm_judge"
+        )
+        self.assertEqual(response.content, "Answer from groq")
+
+    def test_call_at_attempt_limit_still_falls_back(self):
+        groq = _AnsweringProvider("groq")
+        gateway = self._gateway_with(groq, _AnsweringProvider("gemini"))
+        for i in range(6):
+            gateway.invoke(
+                [{"role": "human", "content": f"prime-{i}"}], node_name="llm_judge"
+            )
+
+        failing = _FailingProvider("groq")
+        answering = _AnsweringProvider("gemini")
+        gateway._providers["groq"] = failing
+        gateway._providers["gemini"] = answering
+        response = gateway.invoke(
+            [{"role": "human", "content": "unique-fallback"}], node_name="llm_judge"
+        )
+        self.assertEqual(response.content, "Answer from gemini")
+        self.assertEqual(failing.calls, 3)
+        self.assertEqual(answering.calls, 1)
 
 
 if __name__ == "__main__":
