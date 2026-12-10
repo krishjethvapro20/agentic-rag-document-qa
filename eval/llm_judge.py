@@ -7,8 +7,11 @@ uses model_type="fast" -> gpt-oss-20b) via make_gateway_invoke.
 """
 
 import json
+import logging
 import re
 from typing import Callable, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
 
 try:  # Real gateway for production runs.
     from agentic_rag.llm_gateway import gateway_invoke  # type: ignore[attr-defined]
@@ -109,8 +112,10 @@ def _try_parse(candidate: str) -> Optional[Dict[str, str]]:
 def _invoke_or_error(invoke_fn: Callable[[str], str], prompt: str) -> Dict[str, str]:
     try:
         output = invoke_fn(prompt)
-    except Exception as exc:  # pragma: no cover - defensive
-        return {"verdict": "error", "reason": f"invoke_fn raised: {exc}"}
+    except Exception as exc:
+        reason = f"{type(exc).__name__}: {str(exc)[:120]}"
+        logger.warning("llm judge invoke failed: %s", reason)
+        return {"verdict": "error", "reason": reason}
     return parse_judge_output(output)
 
 
