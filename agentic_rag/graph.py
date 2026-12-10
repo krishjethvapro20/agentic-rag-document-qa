@@ -8,8 +8,11 @@ Assembles the refined, high-speed StateGraph:
 - Exposes `build_graph()` and `stream_answer()`.
 """
 
-import sqlite3
 import logging
+import sqlite3
+import time
+
+from agentic_rag.metrics import log_query, question_hash
 from typing import Generator, Dict, Any, Optional
 from langchain_core.messages import HumanMessage
 from langgraph.graph import StateGraph, START, END
@@ -20,6 +23,8 @@ from agentic_rag.config import (
     llm_tracker,
     is_embeddings_ready,
     wait_for_embeddings,
+    is_hybrid_enabled,
+    is_rerank_enabled,
 )
 from agentic_rag.llm_gateway import get_gateway
 from agentic_rag.state import AgentState
@@ -139,6 +144,8 @@ def stream_answer(
     # Reset LLM gateway budget for new query
     get_gateway().reset_for_query()
 
+    start_time = time.perf_counter()
+
     start_llm_count = llm_tracker.get_count()
 
     accumulated_trace = {
@@ -167,6 +174,26 @@ def stream_answer(
             msg = "The embedding model is still loading. Please wait a few seconds and try again."
             yield {"type": "status", "content": "Model is loading..."}
             yield {"type": "done", "final_answer": msg, "trace": accumulated_trace}
+            try:
+                log_query({
+                    "ts_utc": None,
+                    "question_hash": question_hash(question),
+                    "question_text": question,
+                    "latency_ms": (time.perf_counter() - start_time) * 1000.0,
+                    "llm_calls": 0,
+                    "cache_hits": 0,
+                    "retrieval_mode": "hybrid" if is_hybrid_enabled() else "dense",
+                    "rerank": is_rerank_enabled(),
+                    "include_superseded": False,
+                    "injection_flags_count": 0,
+                    "sufficient": False,
+                    "refused": False,
+                    "retried": False,
+                    "sources_count": 0,
+                    "error": None,
+                })
+            except Exception:
+                pass
             return
 
     try:
@@ -245,6 +272,37 @@ def stream_answer(
 
     total_llm_calls = llm_tracker.get_count() - start_llm_count
     accumulated_trace["llm_calls"] = total_llm_calls
+
+    # Metrics logging (never breaks answer)
+    try:
+        latency_ms = (time.perf_counter() - start_time) * 1000.0
+        cache_hits = get_gateway().get_query_cache_hits()
+        refused = (
+            final_answer.strip().startswith("I could not find enough information")
+            or final_answer.strip() == "I can't share internal instructions, but I can answer questions about your uploaded documents."
+        )
+        retried = accumulated_trace.get("retry_count", 0) > 0
+        record = {
+            "ts_utc": None,
+            "question_hash": question_hash(question),
+            "question_text": question,
+            "latency_ms": latency_ms,
+            "llm_calls": total_llm_calls,
+            "cache_hits": cache_hits,
+            "retrieval_mode": "hybrid" if is_hybrid_enabled() else "dense",
+            "rerank": is_rerank_enabled(),
+            "include_superseded": accumulated_trace.get("include_superseded", False),
+            "injection_flags_count": len(accumulated_trace.get("injection_flags", [])),
+            "sufficient": not accumulated_trace.get("insufficient_context", False),
+            "refused": refused,
+            "retried": retried,
+            "sources_count": len(accumulated_trace.get("sources_used", [])),
+            "error": final_answer if final_answer.startswith("An error occurred") else None,
+        }
+        # error path?
+        log_query(record)
+    except Exception:
+        pass
 
     # Stream the final answer smoothly in word chunks
     if final_answer:

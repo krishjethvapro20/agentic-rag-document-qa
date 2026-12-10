@@ -118,6 +118,16 @@ def is_guard_enabled() -> bool:
 def is_injection_guard_enabled() -> bool:
     return os.getenv("INJECTION_GUARD", "true").lower() in ("true", "1", "yes")
 
+# Metrics
+def is_metrics_enabled() -> bool:
+    return os.getenv("METRICS_ENABLED", "true").lower() in ("true", "1", "yes")
+
+def is_metrics_store_question() -> bool:
+    return os.getenv("METRICS_STORE_QUESTION", "false").lower() in ("true", "1", "yes")
+
+def is_injection_guard_enabled() -> bool:
+    return os.getenv("INJECTION_GUARD", "true").lower() in ("true", "1", "yes")
+
 # LLM Cache
 def is_llm_cache_enabled() -> bool:
     return os.getenv("LLM_CACHE", "true").lower() in ("true", "1", "yes")

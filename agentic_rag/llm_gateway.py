@@ -564,6 +564,7 @@ class LLMGateway:
         self.fake_llm = fake_llm
         self._providers: Dict[str, LLMProvider] = {}
         self._cache_hits = 0
+        self._query_cache_hits = 0
         self._stats_lock = threading.Lock()
         self._init_providers()
 
@@ -576,6 +577,7 @@ class LLMGateway:
     def reset_for_query(self):
         """Reset budget counters for a new query."""
         self.budget.reset_for_query()
+        self._query_cache_hits = 0
 
     def _get_model_name(self, provider: str, model_type: str) -> str:
         """Get the model name for a provider and tier."""
@@ -662,6 +664,7 @@ class LLMGateway:
             if cached is not None:
                 with self._stats_lock:
                     self._cache_hits += 1
+                    self._query_cache_hits += 1
                 logger.info(f"[LLM CACHE HIT] {node_name} | provider={primary_provider} model={primary_model_name}")
                 try:
                     data = json.loads(cached)
@@ -718,6 +721,10 @@ class LLMGateway:
 
         # All providers exhausted
         raise AllProvidersExhausted(f"All providers failed. Last error: {last_error}")
+
+    def get_query_cache_hits(self) -> int:
+        with self._stats_lock:
+            return self._query_cache_hits
 
     def get_stats(self) -> Dict[str, Any]:
         with self._stats_lock:
