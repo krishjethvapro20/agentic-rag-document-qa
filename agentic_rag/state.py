@@ -128,3 +128,9 @@ class AgentState(TypedDict):
 
     # Version conflicts detected during conflict resolution
     version_conflicts: List[str]
+
+    # Injection guard flags accumulated during the turn
+    injection_flags: List[str]
+
+    # Guard refusal set by planner when the query is an extraction attempt
+    guard_refusal: bool

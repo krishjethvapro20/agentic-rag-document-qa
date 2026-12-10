@@ -221,6 +221,10 @@ def format_trace_markdown(trace: Dict[str, Any]) -> str:
     else:
         lines.append("- **Sources Cited:** None")
 
+    injection_flags = trace.get("injection_flags", [])
+    if injection_flags:
+        lines.append(f"Injection guard: {len(injection_flags)} item(s) flagged")
+
     return "\n".join(lines)
 
 
