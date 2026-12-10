@@ -730,6 +730,17 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
                 filtered_parents.extend(parents)
         relevant_parents = filtered_parents
 
+    # Contexts the generator actually saw, after conflict resolution.
+    final_contexts = [
+        {
+            "source": p.get("source", "document"),
+            "version": p.get("version"),
+            "page": p.get("page", 1),
+            "text": p.get("text", ""),
+        }
+        for p in relevant_parents
+    ]
+
     # Full Refusal Template: ONLY when NO sub-query is sufficient (or no relevant chunks found)
     if not baseline and ((sub_query_results and not sufficient_sq_ids) or not relevant_parents):
         logger.info("[generate_node] Zero sub-queries sufficient; emitting clean fallback message.")
@@ -743,6 +754,7 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
             "llm_call_count": llm_tracker.get_count(),
             "sources_used": [],
             "version_conflicts": version_conflicts,
+            "final_contexts": [],
         }
 
     # Format context blocks with source and page attribution (uses full parent text)
@@ -839,4 +851,5 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         "llm_call_count": llm_tracker.get_count(),
         "sources_used": sources_used,
         "version_conflicts": version_conflicts,
+        "final_contexts": final_contexts,
     }
