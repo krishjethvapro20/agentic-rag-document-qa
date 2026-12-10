@@ -134,3 +134,6 @@ class AgentState(TypedDict):
 
     # Guard refusal set by planner when the query is an extraction attempt
     guard_refusal: bool
+
+    # Contexts the generator actually saw (after conflict resolution), for faithfulness judging
+    final_contexts: List[Dict[str, Any]]

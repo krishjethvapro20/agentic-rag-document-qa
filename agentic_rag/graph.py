@@ -161,6 +161,7 @@ def stream_answer(
         "include_superseded": False,
         "version_conflicts": [],
         "injection_flags": [],
+        "final_contexts": [],
     }
 
     final_answer = ""
@@ -264,6 +265,7 @@ def stream_answer(
                         final_answer = msgs[-1].content
                     accumulated_trace["insufficient_context"] = node_update.get("insufficient_context", False)
                     accumulated_trace["sources_used"] = node_update.get("sources_used", [])
+                    accumulated_trace["final_contexts"] = node_update.get("final_contexts", [])
 
     except Exception as e:
         logger.error(f"[stream_answer] Pipeline execution failed: {e}", exc_info=True)
