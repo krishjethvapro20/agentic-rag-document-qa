@@ -13,6 +13,7 @@ from run_judge import (  # noqa: E402
     build_summary,
     main,
     rescore_items,
+    run_judge_loop,
 )
 
 
@@ -78,6 +79,36 @@ def golden_for(item_id, category="current_version", should_refuse=False, expecte
         "expected_sources": [{"file": "it_acceptable_use_v2.txt", "version": 2}],
         "should_refuse": should_refuse,
     }
+
+
+def test_judging_20_items_real_callbudget_max8_no_errors(tmp_path, monkeypatch):
+    import agentic_rag.llm_gateway as gateway_module
+    from agentic_rag.llm_gateway import CallBudget
+
+    budget = CallBudget(max_calls=8, max_provider_attempts=6)
+
+    class FakeGateway:
+        pass
+
+    fake_gateway = FakeGateway()
+    fake_gateway.budget = budget
+    fake_gateway.reset_for_query = budget.reset_for_query
+    monkeypatch.setattr(gateway_module, "_gateway_instance", fake_gateway)
+
+    class BudgetInvoke:
+        def __call__(self, prompt):
+            budget.increment_logical()
+            return json.dumps({"verdict": "pass", "reason": "fake"})
+
+    items = [make_item(f"g-{i}", expected_facts=["fact"]) for i in range(20)]
+    run_judge_loop(items, BudgetInvoke(), tmp_path / "judge.json", {})
+
+    verdicts = [
+        (i["judge_faithfulness"]["verdict"], i["judge_correctness"]["verdict"])
+        for i in items
+    ]
+    assert verdicts == [("pass", "pass")] * 20
+    assert budget.get_logical_count() == 2
 
 
 def test_rescore_does_not_change_answer_text():

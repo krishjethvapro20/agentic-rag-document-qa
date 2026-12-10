@@ -92,6 +92,16 @@ class TestFaithfulnessPromptAndJudge(unittest.TestCase):
         result = judge_faithfulness("answer", ["ctx"], boom)
         self.assertEqual(result["verdict"], "error")
         self.assertIn("provider down", result["reason"])
+        self.assertIn("RuntimeError", result["reason"])
+
+    def test_invoke_exception_class_message_truncated_and_logged(self):
+        def boom(prompt):
+            raise RuntimeError("x" * 200)
+        with self.assertLogs("llm_judge", level="WARNING") as logs:
+            result = judge_faithfulness("answer", ["ctx"], boom)
+        self.assertEqual(result["verdict"], "error")
+        self.assertEqual(result["reason"], "RuntimeError: " + "x" * 120)
+        self.assertTrue(any("RuntimeError" in line for line in logs.output))
 
     def test_judge_faithfulness_empty_contexts(self):
         fake = _FakeInvoke(['{"verdict": "fail", "reason": "no context"}'])

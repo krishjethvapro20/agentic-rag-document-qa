@@ -115,8 +115,33 @@ def extract_context_texts(item):
     return texts
 
 
-def judge_one(item, invoke_fn):
+def _reset_global_gateway_budget(create=False):
+    """Reset the global gateway's per-query call budget, if it exists.
+
+    Does not create the gateway unless create=True (real runs via main()),
+    so offline tests injecting a fake invoke_fn never instantiate a real
+    gateway or its cache DB. DailyCap is unaffected (persistent counter).
+    """
+    try:
+        import agentic_rag.llm_gateway as gateway_module
+    except Exception:
+        return
+    gateway = getattr(gateway_module, "_gateway_instance", None)
+    if gateway is None and create:
+        gateway = gateway_module.get_gateway()
+    if gateway is None:
+        return
+    budget = getattr(gateway, "budget", None)
+    if budget is not None and hasattr(budget, "reset_for_query"):
+        budget.reset_for_query()
+    elif hasattr(gateway, "reset_for_query"):
+        gateway.reset_for_query()
+
+
+def judge_one(item, invoke_fn, reset_budget_fn=None):
     """Attach faithfulness + correctness verdicts to an item in place."""
+    if reset_budget_fn is not None:
+        reset_budget_fn()
     answer = item.get("final_answer", "")
     item[JUDGE_FAITHFULNESS_KEY] = judge_faithfulness(
         answer, extract_context_texts(item), invoke_fn
@@ -310,13 +335,17 @@ def merge_existing_judge_results(items, existing_items, retry_errors=True):
     return done_ids
 
 
-def run_judge_loop(items, invoke_fn, output_path, header, start=0, limit=None, done_ids=None):
+def run_judge_loop(items, invoke_fn, output_path, header, start=0, limit=None, done_ids=None, reset_budget_fn=None):
     """Judge selected eligible items, saving after every item."""
     done_ids = set(done_ids or set())
     for item in select_judge_items(items, start=start, limit=limit):
         if item.get("id") in done_ids:
             print(f"SKIP {item['id']} ({item.get('category', '?')}) already judged")
             continue
+        if reset_budget_fn is not None:
+            reset_budget_fn()
+        else:
+            _reset_global_gateway_budget()
         judge_one(item, invoke_fn)
         print(
             f"{item['id']} ({item.get('category', '?')}) "
@@ -366,6 +395,7 @@ def main(argv=None, invoke_fn=None):
 
     if invoke_fn is None:
         invoke_fn = make_gateway_invoke()
+        _reset_global_gateway_budget(create=True)
     run_judge_loop(
         items,
         invoke_fn,
