@@ -23,7 +23,8 @@ BASE_DIR = EVAL_DIR.parent
 if str(EVAL_DIR) not in sys.path:
     sys.path.insert(0, str(EVAL_DIR))
 
-from run_retrieval_eval import CONFIGS, _index_order, load_items  # noqa: E402
+from run_retrieval_eval import CONFIGS, _index_order  # noqa: E402
+from run_retrieval_eval import load_items as _load_items  # noqa: E402
 from answer_metrics import (  # noqa: E402
     aggregate_answer_metrics,
     citation_precision_recall,
@@ -37,6 +38,18 @@ from answer_metrics import (  # noqa: E402
 )
 
 INGESTION_LOGGER_NAME = "agentic_rag.ingestion"
+
+
+def load_items(golden_path, include_unverified=False, include_refusal=True):
+    """Load golden items for answer eval; refusal items included by default."""
+    return _load_items(
+        golden_path,
+        include_unverified=include_unverified,
+        include_refusal=include_refusal,
+    )
+
+
+load_answer_items = load_items
 
 
 def select_items(items, categories=None, limit=None, start=0):
@@ -209,6 +222,8 @@ def main(argv=None):
     parser.add_argument("--manifest", default=str(EVAL_DIR / "corpus_manifest.json"))
     parser.add_argument("--corpus", default=str(EVAL_DIR / "corpus"))
     parser.add_argument("--include-unverified", action="store_true")
+    parser.add_argument("--include-refusal", dest="include_refusal", action="store_true", default=True)
+    parser.add_argument("--no-include-refusal", dest="include_refusal", action="store_false")
     parser.add_argument("--config", default="full", choices=list(CONFIGS.keys()))
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--start", type=int, default=0)
@@ -244,7 +259,7 @@ def main(argv=None):
         if status != "success":
             raise RuntimeError(f"Indexing failed for {entry['file']}: {result}")
 
-    all_items = load_items(args.golden, include_unverified=args.include_unverified)
+    all_items = load_items(args.golden, include_unverified=args.include_unverified, include_refusal=args.include_refusal)
     categories = args.categories.split(",") if args.categories else None
     selected_items = select_items(all_items, categories=categories, limit=args.limit, start=args.start)
 

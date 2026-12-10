@@ -99,13 +99,13 @@ class _Bm25CountingHandler(logging.Handler):
                 self.nonzero += 1
 
 
-def load_items(golden_path, include_unverified=False):
-    """Load golden items: skip should_refuse; skip unverified unless flagged."""
+def load_items(golden_path, include_unverified=False, include_refusal=False):
+    """Load golden items: skip should_refuse unless include_refusal; skip unverified unless flagged."""
     with open(golden_path, "r", encoding="utf-8") as f:
         golden = json.load(f)
     items = []
     for item in golden:
-        if item.get("should_refuse"):
+        if item.get("should_refuse") and not include_refusal:
             continue
         if not include_unverified and item.get("verified") is not True:
             continue

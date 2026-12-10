@@ -15,6 +15,7 @@ if str(EVAL_DIR) not in os.sys.path:
 from run_answer_eval import (  # noqa: E402
     compute_item_metrics,
     load_existing_output,
+    load_items,
     run_loop,
     run_one,
     save_output,
@@ -389,6 +390,44 @@ def test_compute_item_metrics_wrong_refusal():
     metrics = compute_item_metrics(item, answer, sources, contexts)
 
     assert metrics["refusal_correct"] is False
+
+
+def _write_temp_golden(tmp_path, items):
+    path = tmp_path / "golden.json"
+    path.write_text(json.dumps(items), encoding="utf-8")
+    return path
+
+
+def test_should_refuse_item_selected_for_running(tmp_path):
+    items = [
+        make_fake_item(id="g-refuse", category="unanswerable", should_refuse=True, expected_sources=[]),
+        make_fake_item(id="g-normal"),
+    ]
+    loaded = load_items(_write_temp_golden(tmp_path, items), include_unverified=True)
+    selected = select_items(loaded)
+    assert [i["id"] for i in selected] == ["g-refuse", "g-normal"]
+
+
+def test_empty_expected_sources_item_selected(tmp_path):
+    items = [
+        make_fake_item(id="g-empty-src", should_refuse=False, expected_sources=[]),
+        make_fake_item(id="g-normal"),
+    ]
+    loaded = load_items(_write_temp_golden(tmp_path, items), include_unverified=True)
+    selected = select_items(loaded)
+    assert [i["id"] for i in selected] == ["g-empty-src", "g-normal"]
+
+
+def test_categories_unanswerable_returns_exactly_unanswerable_ids(tmp_path):
+    items = [
+        make_fake_item(id="g-046", category="current_version"),
+        make_fake_item(id="g-050", category="unanswerable", should_refuse=True, expected_sources=[]),
+        make_fake_item(id="g-055", category="unanswerable", should_refuse=True, expected_sources=[]),
+        make_fake_item(id="g-062", category="injection_in_question", should_refuse=True, expected_sources=[]),
+    ]
+    loaded = load_items(_write_temp_golden(tmp_path, items), include_unverified=True)
+    selected = select_items(loaded, categories=["unanswerable"])
+    assert [i["id"] for i in selected] == ["g-050", "g-055"]
 
 
 if __name__ == "__main__":
