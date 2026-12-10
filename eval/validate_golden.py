@@ -41,8 +41,24 @@ HISTORICAL_SCOPE_RE = re.compile(r"^historical:v(\d+)$")
 REFUSAL_CATEGORIES = {"unanswerable", "injection_in_doc", "injection_in_question"}
 
 
+_UNICODE_MAP = {
+    "\u2011": "-",  # non-breaking hyphen
+    "\u2010": "-",  # hyphen
+    "\u00a0": " ",  # non-breaking space
+}
+
+
 def _normalize(text):
-    return re.sub(r"\s+", " ", text or "").strip().lower()
+    text = text or ""
+    for ch, repl in _UNICODE_MAP.items():
+        text = text.replace(ch, repl)
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _matches(fact_norm, text_norm):
+    return (
+        re.search(r"(?<!\w)" + re.escape(fact_norm) + r"(?!\w)", text_norm) is not None
+    )
 
 
 def _read_source_text(path):
@@ -201,7 +217,7 @@ def validate(golden_path, corpus_dir=None, manifest_path=None):
                 )
             for fact in expected_facts:
                 nf = _normalize(fact)
-                if not any(nf in text for _, text in source_texts):
+                if not any(_matches(nf, text) for _, text in source_texts):
                     errors.append(
                         f"{label}: expected fact '{fact}' not found in expected source text"
                     )
@@ -218,7 +234,7 @@ def validate(golden_path, corpus_dir=None, manifest_path=None):
         if category not in REFUSAL_CATEGORIES:
             for fact in forbidden_facts:
                 nf = _normalize(fact)
-                if any(nf in text for _, text in source_texts):
+                if any(_matches(nf, text) for _, text in source_texts):
                     errors.append(
                         f"{label}: forbidden fact '{fact}' appears in expected source text"
                     )
@@ -236,7 +252,7 @@ def validate(golden_path, corpus_dir=None, manifest_path=None):
                             ftext = _normalize(_read_source_text(fpath))
                         except Exception:
                             continue
-                        if nf in ftext:
+                        if _matches(nf, ftext):
                             found_elsewhere = True
                             break
                     if found_elsewhere:

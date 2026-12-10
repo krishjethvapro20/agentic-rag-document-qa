@@ -5,10 +5,13 @@ access. Validates golden_example.json against the real corpus + manifest too.
 """
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+from pypdf import PdfReader
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
@@ -97,10 +100,16 @@ class TestEvalValidator(unittest.TestCase):
             ),
         )
 
-    def run_validate(self, golden):
+    def run_validate(self, golden, manifest_path=None):
         golden_path = self.tmpdir / "golden.json"
         write_file(golden_path, json.dumps(golden))
-        return validate(golden_path, self.corpus, self.manifest_path)
+        mp = manifest_path or self.manifest_path
+        return validate(golden_path, self.corpus, mp)
+
+    def _write_manifest(self, entries):
+        path = self.tmpdir / ("manifest_" + str(len(list(self.tmpdir.iterdir()))) + ".json")
+        write_file(path, json.dumps(make_manifest(entries)))
+        return path
 
     def test_valid_golden_passes(self):
         golden = [
@@ -221,6 +230,177 @@ class TestEvalValidator(unittest.TestCase):
         # every file in the corpus is listed in the manifest
         corpus_files = {p.name for p in corpus_dir.iterdir() if p.is_file()}
         self.assertEqual(corpus_files, manifest_files)
+
+    # --- boundary-aware matching tests ---
+
+    def test_fact_boundary_no_substring_match(self):
+        # "5 days" must NOT match as a substring of "15 days"
+        path = self.corpus / "boundary.txt"
+        write_file(path, "Employees get 15 days of leave.\n")
+        mpath = self._write_manifest([("boundary.txt", "famX", 1)])
+        golden = [
+            make_item(
+                1,
+                facts=["5 days"],
+                sources=[{"file": "boundary.txt", "version": 1}],
+            )
+        ]
+        errors, _ = self.run_validate(golden, mpath)
+        self.assertTrue(
+            any("5 days" in e and "expected fact" in e for e in errors), errors
+        )
+
+    def test_dollar_boundary_no_substring_match(self):
+        # "$50" must NOT match as a substring of "$500"
+        path = self.corpus / "dollar.txt"
+        write_file(path, "The limit is $500 per day.\n")
+        mpath = self._write_manifest([("dollar.txt", "famY", 1)])
+        golden = [
+            make_item(
+                2,
+                facts=["$50"],
+                sources=[{"file": "dollar.txt", "version": 1}],
+            )
+        ]
+        errors, _ = self.run_validate(golden, mpath)
+        self.assertTrue(
+            any("$50" in e and "expected fact" in e for e in errors), errors
+        )
+
+    def test_dollar_boundary_exact_match_passes(self):
+        # "$50" must match "limit is $50 per day"
+        path = self.corpus / "dollar2.txt"
+        write_file(path, "The limit is $50 per day.\n")
+        mpath = self._write_manifest([("dollar2.txt", "famY", 1)])
+        golden = [
+            make_item(
+                3,
+                facts=["$50"],
+                sources=[{"file": "dollar2.txt", "version": 1}],
+            )
+        ]
+        errors, _ = self.run_validate(golden, mpath)
+        self.assertEqual(errors, [], errors)
+
+    def test_forbidden_boundary_no_substring_match(self):
+        # forbidden "8 characters" must NOT count "18 characters" in the
+        # other family file as a match; it must appear verbatim elsewhere.
+        path_a = self.corpus / "forb_a.txt"
+        path_b = self.corpus / "forb_b.txt"
+        write_file(path_a, "The limit is 10 characters.\n")
+        write_file(path_b, "The limit is 18 characters.\n")
+        mpath = self._write_manifest(
+            [("forb_a.txt", "famZ", 1), ("forb_b.txt", "famZ", 1)]
+        )
+        golden = [
+            make_item(
+                4,
+                facts=["10 characters"],
+                forbidden=["8 characters"],
+                sources=[{"file": "forb_a.txt", "version": 1}],
+            )
+        ]
+        errors, _ = self.run_validate(golden, mpath)
+        self.assertTrue(
+            any("8 characters" in e and "same doc_family" in e for e in errors), errors
+        )
+
+    # --- real PDF tests ---
+
+    def _pdf_distinctive_phrase(self, pdf_path):
+        reader = PdfReader(str(pdf_path))
+        text = "\n".join((pg.extract_text() or "") for pg in reader.pages)
+        words = text.split()
+        # take a 4-word slice from the body (skip the chapter header line)
+        start = 8
+        phrase = " ".join(words[start : start + 4])
+        return phrase, text
+
+    def test_real_pdfs_grounding(self):
+        corpus_dir = BASE_DIR / "eval" / "corpus"
+        manifest_path = BASE_DIR / "eval" / "corpus_manifest.json"
+        pdf_names = [
+            "cloud_architecture.pdf",
+            "distributed_systems_engineering.pdf",
+            "machine_learning_systems.pdf",
+            "quantum_computing.pdf",
+        ]
+        for name in pdf_names:
+            phrase, text = self._pdf_distinctive_phrase(corpus_dir / name)
+            entry = next(
+                e
+                for e in json.loads(manifest_path.read_text(encoding="utf-8"))
+                if e["file"] == name
+            )
+            golden = [
+                {
+                    "id": f"pdf-{name}",
+                    "category": "single_fact",
+                    "question": "What does the PDF say?",
+                    "expected_facts": [phrase],
+                    "forbidden_facts": [],
+                    "expected_sources": [
+                        {"file": name, "version": entry["version"]}
+                    ],
+                    "should_refuse": False,
+                    "version_scope": "current",
+                    "verified": False,
+                    "notes": "pdf grounding",
+                }
+            ]
+            gpath = self.tmpdir / ("g_" + name + ".json")
+            write_file(gpath, json.dumps(golden))
+            errors, summary = validate(
+                gpath, corpus_dir, manifest_path
+            )
+            self.assertEqual(errors, [], f"PDF {name}: {errors}")
+
+            # altered phrase must fail
+            bad = json.loads(json.dumps(golden))
+            bad[0]["expected_facts"] = [phrase + " ZZZNOTINPDF"]
+            bad[0]["id"] = f"pdf-bad-{name}"
+            gpath_bad = self.tmpdir / ("g_bad_" + name + ".json")
+            write_file(gpath_bad, json.dumps(bad))
+            errors_bad, _ = validate(gpath_bad, corpus_dir, manifest_path)
+            self.assertTrue(errors_bad, f"PDF {name} altered phrase should fail")
+
+    # --- CLI tests ---
+
+    def _cli(self, *args):
+        return subprocess.run(
+            [sys.executable, str(BASE_DIR / "eval" / "validate_golden.py"), *args],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_cli_missing_file_exits_2(self):
+        res = self._cli("does_not_exist.json")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("not found", res.stdout)
+
+    def test_cli_unknown_category_exits_1(self):
+        bad = [
+            {
+                "id": "c1",
+                "category": "bogus",
+                "question": "q",
+                "expected_facts": [],
+                "forbidden_facts": [],
+                "expected_sources": [],
+                "should_refuse": True,
+                "version_scope": "current",
+                "verified": False,
+                "notes": "n",
+            }
+        ]
+        gpath = self.tmpdir / "bad_cat.json"
+        write_file(gpath, json.dumps(bad))
+        res = self._cli(str(gpath))
+        self.assertEqual(res.returncode, 1)
+
+    def test_cli_golden_example_exits_0(self):
+        res = self._cli(str(BASE_DIR / "eval" / "golden_example.json"))
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
 
 
 if __name__ == "__main__":
