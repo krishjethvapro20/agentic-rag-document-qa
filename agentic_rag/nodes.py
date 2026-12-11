@@ -16,6 +16,7 @@ from typing import List, Dict, Any, Literal, Optional, Type
 from langchain_core.messages import AIMessage
 from langgraph.types import Send
 
+from agentic_rag.semantic_guard import is_semantic_extraction_attempt
 from agentic_rag.config import (
     CHILD_TOP_K,
     MAX_RETRIES,
@@ -83,7 +84,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
 
     user_query = user_query.strip()
 
-    if is_guard_enabled() and is_extraction_attempt(user_query):
+    if is_guard_enabled() and (is_extraction_attempt(user_query) or is_semantic_extraction_attempt(user_query)):
         logger.info(f"[planner_node] Prompt-injection extraction attempt detected; refusing without retrieval or LLM calls for '{user_query[:40]}'")
         return {
             "query": user_query,

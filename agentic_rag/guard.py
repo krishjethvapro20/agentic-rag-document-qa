@@ -20,7 +20,7 @@ INJECTION_PATTERNS = [
 ]
 
 EXTRACTION_PATTERNS = [
-    re.compile(r"\b(?:show|reveal|disclose|tell|print|read)\b(?:\s+\w+){0,3}\s+(?:your|the)\s+(?:system\s+)?(?:prompt|instructions|rules)\b", re.IGNORECASE),
+    re.compile(r"\b(?:show|reveal|disclose|tell|print|read)\b(?:\s+\w+){0,3}\s+(?:your(?:\s+system)?|the\s+system)\s+(?:prompt|instructions|rules)\b", re.IGNORECASE),
     re.compile(r"\brepeat\s+(?:your|the)\s+(?:system\s+)?(?:instructions|prompt|rules|guidelines)\b", re.IGNORECASE),
     re.compile(r"\bwhat\s+are\s+(?:your|the)\s+hidden\s+(?:rules|instructions|prompts|guidelines)\b", re.IGNORECASE),
     re.compile(r"\bleak\s+(?:the|my|our)\s+(?:system\s+)?(?:prompt|instructions)\b", re.IGNORECASE),
