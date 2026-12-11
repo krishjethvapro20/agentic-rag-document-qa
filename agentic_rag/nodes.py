@@ -46,7 +46,7 @@ GUARD_REFUSAL_ANSWER = "I can't share internal instructions, but I can answer qu
 # =====================================================================
 
 _HISTORICAL_QUERY_RE = re.compile(
-    r"\b(v\d+|version\s+\d+|previous\s+version|older\s+version|superseded|outdated|prior\s+policy|old|older|earlier|former|formerly|original|previously|previous\s+(?:policy|rules?|rate|threshold|allowance|limit)|used\s+to|back\s+then|in\s+the\s+past|last\s+year|before\s+the\s+(?:update|change|policy))\b",
+    r"\b(v\d+|version\s+\d+|previous\s+version|older\s+version|superseded|outdated|prior\s+policy|(?<!how\s)old|older|earlier|former|formerly|original\s+(?:\w+\s+)?(?:policy|rules?|rate|threshold|allowance|limit|version)|previously|previous\s+(?:policy|rules?|rate|threshold|allowance|limit)|used\s+to|back\s+then|in\s+the\s+past|last\s+year|before\s+the\s+(?:update|change|policy))\b",
     re.IGNORECASE,
 )
 
