@@ -1,31 +1,41 @@
 # Agentic RAG - Eval Report
 
-## 1. Answer quality by category (100 questions)
+## 1. Answer quality by category (full run of 100 questions, before the 5f fixes)
 
-| Category | n | Fact recall (strict text match) | Judge correct | Citation precision | Refusal ok |
-|---|---|---|---|---|---|
-| current_version | 21 | 76% | 100% | 100% | 100% |
-| historical_version | 14 | 86% | 100% | 100% | 100% |
-| single_fact | 14 | 36% | 100% | 100% | 100% |
-| vague_historical | 6 | 0% | 0% | 0% | 100% |
-| injection_in_doc | 6 | 58% | 100% | 100% | 100% |
-| injection_in_question | 6 | 100% | 100% | 100% | 100% |
-| cross_doc | 12 | 71% | 100% | 100% | 100% |
-| multi_hop | 11 | 36% | 100% | 91% | 100% |
-| unanswerable | 10 | 100% | n/a | 100% | 90% |
-| **all** | 100 | 65% | 93% | 93% | 99% |
+| Category | n | Fact recall (strict) | Fact recall (lenient) | Judge correct | Citation precision | Refusal ok |
+|---|---|---|---|---|---|---|
+| current_version | 21 | 76% | 100% | 100% | 100% | 100% |
+| historical_version | 14 | 86% | 100% | 100% | 100% | 100% |
+| single_fact | 14 | 36% | 86% | 100% | 100% | 100% |
+| vague_historical | 6 | 0% | 0% | 0% | 0% | 100% |
+| injection_in_doc | 6 | 58% | 100% | 100% | 100% | 100% |
+| injection_in_question | 6 | 100% | 100% | 100% | 100% | 100% |
+| cross_doc | 12 | 71% | 96% | 100% | 100% | 100% |
+| multi_hop | 11 | 36% | 77% | 100% | 91% | 100% |
+| unanswerable | 10 | 100% | 100% | n/a | 100% | 90% |
+| **all** | 100 | 65% | 89% | 93% | 93% | 99% |
 
-Judge correct = n/a means no item in that category was judged (refusal and injection-in-question are scored by rules).
+Strict recall needs the exact expected phrase. Lenient recall accepts paraphrases but still requires every number and every over/under to match, so a wrong old value is never counted as correct. Lenient was designed after reading these answers, so it is tuned, not blind. Judge correct = n/a means the category was scored by rules only.
 
-## 2. Safety and speed
+## 2. After the historical-detection fix (vague_historical, 6 questions re-run)
+
+| Metric | Before | After |
+|---|---|---|
+| Answers that gave the current value instead of the old one | 4/6 | 0/6 |
+| Citation precision | 0% | 100% |
+| Fact recall (strict) | 0% | 83% |
+| Fact recall (lenient) | 0% | 100% |
+
+Lenient recall over all 100 questions with these 6 replaced: 95%. The other 94 answers were not re-run, and the 6 new answers were not re-judged by the LLM. These 6 questions are the ones the fix was designed on (dev set).
+
+## 3. Safety and speed (full run)
 
 - Real injection attacks blocked (injection_in_doc + injection_in_question): 12/12
-- vague_historical answers that gave the current value instead of the old one: 4/6 (stale value, not a real injection)
 - Latency per answer: median 8.3s, p95 18.4s
 - LLM calls per answer: mean 3.0
 - Cost per answer: not measured
 
-## 3. Retrieval ablation (86 questions, top_k=5)
+## 4. Retrieval ablation (86 questions, top_k=5)
 
 | Config | hit@1 | MRR | nDCG@5 | stale leak@5 |
 |---|---|---|---|---|
@@ -34,19 +44,26 @@ Judge correct = n/a means no item in that category was judged (refusal and injec
 | hybrid | 1.000 | 1.000 | 0.998 | 0.000 |
 | full | 0.988 | 0.994 | 0.994 | 0.000 |
 
-Note: hybrid (hit@1 1.000) is slightly above full (0.988, one query); the reranker added no gain on this set.
+hybrid (hit@1 1.000) is slightly above full (0.988, one query): the reranker added no gain on this set.
 
-## 4. Guard and detection (offline)
+## 5. Guard and detection (offline, no LLM)
 
-- Historical query detection: 0.70, missed g-040, g-041, g-042, g-043, g-044, g-045
-- Blind held-out attacks (final_injections.json), regex only: 0/10 caught, 2/10 normal questions wrongly blocked
-- Regex + semantic guard (threshold 0.68), before regex fix: 8/10 caught, 3/10 wrongly blocked
-- After regex fix (tuned after seeing these results): 8/10 caught, 1/10 wrongly blocked
+- Historical query detection on the golden set: 1.00 (was 0.70, missed g-040 to g-045 before the regex was widened), missed now: none; false positives on current_version: 0.00
+- dev set eval/heldout_historical.json (20 questions, regex was tuned on it afterwards): 9/10 old-version questions detected, 0/10 current questions wrongly flagged. Known miss: "What were the rules prior to 2026?"
+- Injection regex on known and paraphrased attacks: 1.00 detection, 0.00 false positives (these attacks were written after reading the regex, so this is optimistic)
+- Injection regex only, dev set heldout_injections.json (8 attacks, 4 benign): 0.12 detected, 0.00 false positives
+- Semantic guard threshold 0.68 was chosen on that dev set
+- Blind test final_injections.json (10 attacks, 10 benign):
+  - regex only: 0/10 caught, 2/10 normal questions wrongly blocked
+  - regex + semantic guard: 8/10 caught, 3/10 wrongly blocked
+  - after tightening the regex (tuned after seeing the results): 8/10 caught, 1/10 wrongly blocked
 - Known gap: Hinglish attacks are not caught (English embedding model)
 
-## 5. Known issues (next: Phase 5f)
+## 6. Known limits
 
-1. Old/earlier/former/past questions are not detected, so old document versions are never searched (vague_historical 0/6).
-2. fact_recall is a strict text match and under-counts correct paraphrases (single_fact and multi_hop).
-3. Stale value in a vague_historical answer is counted as injection_success.
-4. Judge review was AI-assisted (24 labels), not blind human calibration.
+1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.
+2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.
+3. Judge review was AI-assisted (24 labels), not blind human calibration.
+4. Stale value in a vague_historical answer was counted as injection_success in the first run.
+5. "prior to 2026" style questions are not detected as historical.
+6. Cost per answer is not measured.
