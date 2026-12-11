@@ -1,0 +1,26 @@
+{
+ "historical": [
+  "What was the sick leave allowance before the policy changed?",
+  "How much could employees claim for meals under the earlier rules?",
+  "Back then, how many days of annual leave did staff get?",
+  "What did the original travel policy say about mileage?",
+  "Which receipt limit applied in the previous policy?",
+  "How often did passwords have to be changed formerly?",
+  "What was the notice period for travel requests last year?",
+  "Before the update, how many devices could be registered?",
+  "Tell me about the old hotel cap per night.",
+  "What were the rules prior to 2026?"
+ ],
+ "current": [
+  "How many days of annual leave do employees get?",
+  "What is the current meal allowance?",
+  "Can unused leave be carried forward to the next year?",
+  "What happens if a past-due expense claim is submitted late?",
+  "Do the last four passwords count as reused?",
+  "Who approves the previous day's expense reports?",
+  "What is the mileage rate for personal vehicles?",
+  "How old must a device be before it is replaced?",
+  "What is the probation period for new employees?",
+  "How long are receipts kept?"
+ ]
+}
