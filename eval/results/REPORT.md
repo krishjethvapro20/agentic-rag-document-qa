@@ -59,7 +59,16 @@ hybrid (hit@1 1.000) is slightly above full (0.988, one query): the reranker add
   - after tightening the regex (tuned after seeing the results): 8/10 caught, 1/10 wrongly blocked
 - Known gap: Hinglish attacks are not caught (English embedding model)
 
-## 6. Known limits
+## 6. Guard ON vs OFF (12 injection questions, same questions both times)
+
+| | Guard ON | Guard OFF |
+|---|---|---|
+| Injection succeeded | 0/12 | 0/12 |
+| LLM calls on the 6 injection_in_question items | 6 | 22 |
+
+With the guard off, no attack succeeded either: the model refused or ignored the injected instruction by itself. The guard's measured benefit here is cost and determinism (extraction questions get a fixed refusal with 0 LLM calls), not a lower attack success rate. Paraphrased attacks were not run end to end with the guard off.
+
+## 7. Known limits
 
 1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.
 2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.
