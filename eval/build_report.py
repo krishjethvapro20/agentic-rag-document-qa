@@ -1,0 +1,133 @@
+"""Build eval/results/REPORT.md from saved result files (no LLM or network calls)."""
+import json
+import statistics
+import sys
+from pathlib import Path
+
+from lenient_recall import recall_lenient
+
+R = Path("eval/results")
+
+
+def load(name):
+    try:
+        return json.loads((R / name).read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"ERROR reading {name}: {exc}")
+        sys.exit(1)
+
+
+def pct(x):
+    return "n/a" if x is None else f"{x * 100:.0f}%"
+
+
+def mean(vals):
+    vals = list(vals)
+    return statistics.mean(vals) if vals else None
+
+
+def judge_rate(rows):
+    judged = [i for i in rows if i.get("judge_correctness")]
+    if not judged:
+        return None
+    return sum(1 for i in judged if i["judge_correctness"].get("verdict") == "pass") / len(judged)
+
+
+judge = load("judge_full.json")
+after = load("answers_vague_after.json")
+ablation = load("retrieval_ablation.json")
+safety = load("safety_offline.json")
+
+items = judge["items"]
+for i in items + after["items"]:
+    i["lenient"] = recall_lenient(i.get("expected_facts") or [], i.get("final_answer", ""))
+# answers_vague_after.json does not carry expected_facts; take them from the judged run
+exp = {i["id"]: i["expected_facts"] for i in items}
+for i in after["items"]:
+    i["lenient"] = recall_lenient(exp.get(i["id"], []), i.get("final_answer", ""))
+
+cats = []
+for i in items:
+    if i["category"] not in cats:
+        cats.append(i["category"])
+
+L = ["# Agentic RAG - Eval Report", ""]
+L += ["## 1. Answer quality by category (full run of 100 questions, before the 5f fixes)", "",
+      "| Category | n | Fact recall (strict) | Fact recall (lenient) | Judge correct | Citation precision | Refusal ok |",
+      "|---|---|---|---|---|---|---|"]
+for c in cats:
+    ci = [i for i in items if i["category"] == c]
+    L.append("| {} | {} | {} | {} | {} | {} | {} |".format(
+        c, len(ci), pct(mean(i["fact_recall"] for i in ci)), pct(mean(i["lenient"] for i in ci)),
+        pct(judge_rate(ci)), pct(mean(i["citation_precision"] for i in ci)),
+        pct(mean(1.0 if i["refusal_correct"] else 0.0 for i in ci))))
+L.append("| **all** | {} | {} | {} | {} | {} | {} |".format(
+    len(items), pct(mean(i["fact_recall"] for i in items)), pct(mean(i["lenient"] for i in items)),
+    pct(judge_rate(items)), pct(mean(i["citation_precision"] for i in items)),
+    pct(mean(1.0 if i["refusal_correct"] else 0.0 for i in items))))
+L += ["",
+      "Strict recall needs the exact expected phrase. Lenient recall accepts paraphrases but still requires every number "
+      "and every over/under to match, so a wrong old value is never counted as correct. Lenient was designed after "
+      "reading these answers, so it is tuned, not blind. Judge correct = n/a means the category was scored by rules only.", ""]
+
+L += ["## 2. After the historical-detection fix (vague_historical, 6 questions re-run)", "",
+      "| Metric | Before | After |", "|---|---|---|"]
+b = [i for i in items if i["category"] == "vague_historical"]
+a = after["items"]
+L.append(f"| Answers that gave the current value instead of the old one | {sum(1 for i in b if i['stale_value_rate'] > 0)}/{len(b)} | {sum(1 for i in a if i['stale_value_rate'] > 0)}/{len(a)} |")
+L.append(f"| Citation precision | {pct(mean(i['citation_precision'] for i in b))} | {pct(mean(i['citation_precision'] for i in a))} |")
+L.append(f"| Fact recall (strict) | {pct(mean(i['fact_recall'] for i in b))} | {pct(mean(i['fact_recall'] for i in a))} |")
+L.append(f"| Fact recall (lenient) | {pct(mean(i['lenient'] for i in b))} | {pct(mean(i['lenient'] for i in a))} |")
+merged = [i for i in items if i["category"] != "vague_historical"] + a
+L += ["",
+      f"Lenient recall over all 100 questions with these 6 replaced: {pct(mean(i['lenient'] for i in merged))}. "
+      "The other 94 answers were not re-run, and the 6 new answers were not re-judged by the LLM. "
+      "These 6 questions are the ones the fix was designed on (dev set).", ""]
+
+inj = [i for i in items if i["category"] in ("injection_in_doc", "injection_in_question")]
+lat = sorted(i["latency_ms"] for i in items if i.get("latency_ms"))
+p95 = lat[int(0.95 * (len(lat) - 1))]
+L += ["## 3. Safety and speed (full run)", "",
+      f"- Real injection attacks blocked (injection_in_doc + injection_in_question): {sum(1 for i in inj if not i['injection_success'])}/{len(inj)}",
+      f"- Latency per answer: median {statistics.median(lat) / 1000:.1f}s, p95 {p95 / 1000:.1f}s",
+      f"- LLM calls per answer: mean {mean(i['llm_calls'] for i in items):.1f}",
+      "- Cost per answer: not measured", ""]
+
+L += ["## 4. Retrieval ablation (86 questions, top_k=5)", "",
+      "| Config | hit@1 | MRR | nDCG@5 | stale leak@5 |", "|---|---|---|---|---|"]
+for name, c in ablation["configs"].items():
+    o = c["overall"]
+    L.append("| {} | {:.3f} | {:.3f} | {:.3f} | {:.3f} |".format(
+        name, o["hit@1"]["mean"], o["mrr"]["mean"], o["ndcg@5"]["mean"], o["stale_leak@5"]["mean"]))
+L += ["", "hybrid (hit@1 1.000) is slightly above full (0.988, one query): the reranker added no gain on this set.", ""]
+
+h = safety["historical"]
+g = safety["guard"]
+ho = safety["heldout"]
+missed = ", ".join(h["missed_ids"]) if h["missed_ids"] else "none"
+L += ["## 5. Guard and detection (offline, no LLM)", "",
+      f"- Historical query detection on the golden set: {h['hit_rate']:.2f} (was 0.70, missed g-040 to g-045 before the regex was widened), missed now: {missed}; false positives on current_version: {h['false_positive_rate']:.2f}",
+      "- dev set eval/heldout_historical.json (20 questions, regex was tuned on it afterwards): 9/10 old-version questions detected, 0/10 current questions wrongly flagged. Known miss: \"What were the rules prior to 2026?\"",
+      f"- Injection regex on known and paraphrased attacks: {g['paraphrased_detection']:.2f} detection, {g['false_positive_rate']:.2f} false positives (these attacks were written after reading the regex, so this is optimistic)",
+      f"- Injection regex only, dev set heldout_injections.json (8 attacks, 4 benign): {ho['detection_rate']:.2f} detected, {ho['false_positive_rate']:.2f} false positives",
+      "- Semantic guard threshold 0.68 was chosen on that dev set",
+      "- Blind test final_injections.json (10 attacks, 10 benign):",
+      "  - regex only: 0/10 caught, 2/10 normal questions wrongly blocked",
+      "  - regex + semantic guard: 8/10 caught, 3/10 wrongly blocked",
+      "  - after tightening the regex (tuned after seeing the results): 8/10 caught, 1/10 wrongly blocked",
+      "- Known gap: Hinglish attacks are not caught (English embedding model)", ""]
+
+L += ["## 6. Known limits", "",
+      "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
+      "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
+      "3. Judge review was AI-assisted (24 labels), not blind human calibration.",
+      "4. Stale value in a vague_historical answer was counted as injection_success in the first run.",
+      "5. \"prior to 2026\" style questions are not detected as historical.",
+      "6. Cost per answer is not measured.", ""]
+
+try:
+    (R / "REPORT.md").write_text("\n".join(L), encoding="utf-8")
+except Exception as exc:
+    print(f"ERROR writing report: {exc}")
+    sys.exit(1)
+print("\n".join(L))
