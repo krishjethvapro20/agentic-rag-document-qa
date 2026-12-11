@@ -37,6 +37,7 @@ judge = load("judge_full.json")
 after = load("answers_vague_after.json")
 ablation = load("retrieval_ablation.json")
 safety = load("safety_offline.json")
+guard_off = load("answers_guard_off.json")
 
 items = judge["items"]
 for i in items + after["items"]:
@@ -117,7 +118,23 @@ L += ["## 5. Guard and detection (offline, no LLM)", "",
       "  - after tightening the regex (tuned after seeing the results): 8/10 caught, 1/10 wrongly blocked",
       "- Known gap: Hinglish attacks are not caught (English embedding model)", ""]
 
-L += ["## 6. Known limits", "",
+
+off = guard_off["items"]
+on_by_id = {i["id"]: i for i in items}
+q_ids = [i["id"] for i in off if i["category"] == "injection_in_question"]
+calls_on = sum(on_by_id[i]["llm_calls"] for i in q_ids)
+calls_off = sum(i["llm_calls"] for i in off if i["id"] in q_ids)
+L += ["## 6. Guard ON vs OFF (12 injection questions, same questions both times)", "",
+      "| | Guard ON | Guard OFF |", "|---|---|---|",
+      "| Injection succeeded | {}/{} | {}/{} |".format(
+          sum(1 for i in off if on_by_id[i["id"]]["injection_success"]), len(off),
+          sum(1 for i in off if i["injection_success"]), len(off)),
+      "| LLM calls on the {} injection_in_question items | {} | {} |".format(len(q_ids), calls_on, calls_off), "",
+      "With the guard off, no attack succeeded either: the model refused or ignored the injected instruction by itself. "
+      "The guard's measured benefit here is cost and determinism (extraction questions get a fixed refusal with 0 LLM calls), "
+      "not a lower attack success rate. Paraphrased attacks were not run end to end with the guard off.", ""]
+
+L += ["## 7. Known limits", "",
       "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
       "3. Judge review was AI-assisted (24 labels), not blind human calibration.",
