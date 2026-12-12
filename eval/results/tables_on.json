@@ -1,0 +1,300 @@
+{
+ "pdf_tables": "on",
+ "summary": {
+  "n": 12,
+  "passed": 12,
+  "source_ok": 12,
+  "wrong_value_answers": 0,
+  "by_format": {
+   "csv": {
+    "n": 4,
+    "passed": 4
+   },
+   "xlsx": {
+    "n": 3,
+    "passed": 3
+   },
+   "docx": {
+    "n": 2,
+    "passed": 2
+   },
+   "pdf": {
+    "n": 4,
+    "passed": 4
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "t-001",
+   "question": "How many standing desks are on Floor 2?",
+   "answer": "There are 14 standing desks on Floor 2. [office_inventory.csv, v1, p.1]",
+   "sources_used": [
+    "office_inventory.csv (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "14"
+   ],
+   "expected_sources": [
+    {
+     "file": "office_inventory.csv",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-002",
+   "question": "What is the unit cost of a docking station?",
+   "answer": "The unit cost of a docking station is $210 [office_inventory.csv, v1, p.1].",
+   "sources_used": [
+    "office_inventory.csv (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "210"
+   ],
+   "expected_sources": [
+    {
+     "file": "office_inventory.csv",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-003",
+   "question": "Which item on Floor 3 has a quantity of 9?",
+   "answer": "The item on Floor 3 with a quantity of 9 is the **Whiteboard**[office_inventory.csv, v1, p.1].",
+   "sources_used": [
+    "office_inventory.csv (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "Whiteboard"
+   ],
+   "expected_sources": [
+    {
+     "file": "office_inventory.csv",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-004",
+   "question": "What was the Marketing budget in Q2, in thousand USD?",
+   "answer": "The marketing budget in Q2 was **240 thousand USD**[quarterly_budget.xlsx, v1, p.2]",
+   "sources_used": [
+    "quarterly_budget.xlsx (p.2)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "240"
+   ],
+   "expected_sources": [
+    {
+     "file": "quarterly_budget.xlsx",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-005",
+   "question": "What was the Engineering headcount in Q1?",
+   "answer": "The Engineering headcount in Q1 was **34** employees. [quarterly_budget.xlsx, v1, p.1]",
+   "sources_used": [
+    "quarterly_budget.xlsx (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "34"
+   ],
+   "expected_sources": [
+    {
+     "file": "quarterly_budget.xlsx",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-006",
+   "question": "Which department had the same budget of 97 thousand USD in both quarters?",
+   "answer": "The Finance department had a budget of 97 thousand USD in both Q1 and Q2 [quarterly_budget.xlsx, v1, p.1] [quarterly_budget.xlsx, v1, p.2]",
+   "sources_used": [
+    "quarterly_budget.xlsx (p.1)",
+    "quarterly_budget.xlsx (p.2)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "Finance"
+   ],
+   "expected_sources": [
+    {
+     "file": "quarterly_budget.xlsx",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-007",
+   "question": "Who is the contact person at Northgate Security?",
+   "answer": "The contact person at Northgate Security is Idris Varga[vendor_contacts.docx, v1, p.1].",
+   "sources_used": [
+    "vendor_contacts.docx (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "Idris Varga"
+   ],
+   "expected_sources": [
+    {
+     "file": "vendor_contacts.docx",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-008",
+   "question": "What is the response SLA in hours for Cobalt IT Supplies?",
+   "answer": "The response SLA for Cobalt IT Supplies is 48 hours. [vendor_contacts.docx, v1, p.1]",
+   "sources_used": [
+    "vendor_contacts.docx (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "48"
+   ],
+   "expected_sources": [
+    {
+     "file": "vendor_contacts.docx",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-009",
+   "question": "What is the rate per kg for heavy shipments to Europe?",
+   "answer": "The rate per kilogram for heavy shipments to Europe is **USD 4.45 per kg**[shipping_rates.pdf, v1, p.1]",
+   "sources_used": [
+    "shipping_rates.pdf (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "4.45"
+   ],
+   "expected_sources": [
+    {
+     "file": "shipping_rates.pdf",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-010",
+   "question": "How many transit days does a light shipment to Asia Pacific take?",
+   "answer": "A light shipment to the Asia Pacific region takes **9 transit days**[shipping_rates.pdf, v1, p.1].",
+   "sources_used": [
+    "shipping_rates.pdf (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "9"
+   ],
+   "expected_sources": [
+    {
+     "file": "shipping_rates.pdf",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-011",
+   "question": "Which region has the longest transit time for heavy shipments?",
+   "answer": "The Asia Pacific region has the longest transit time for heavy shipments, with a transit period of 12 days[shipping_rates.pdf, v1, p.1].",
+   "sources_used": [
+    "shipping_rates.pdf (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "Asia Pacific"
+   ],
+   "expected_sources": [
+    {
+     "file": "shipping_rates.pdf",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  },
+  {
+   "id": "t-012",
+   "question": "How many monitor arms are on Floor 2, and what is the rate per kg for light shipments to North America?",
+   "answer": "There are **46 monitor arms** on Floor 2[office_inventory.csv, v1, p.1], and the **rate for light shipments to North America is $4.20 per kilogram**[shipping_rates.pdf, v1, p.1].",
+   "sources_used": [
+    "office_inventory.csv (p.1)",
+    "shipping_rates.pdf (p.1)"
+   ],
+   "llm_calls": 3,
+   "expected_facts": [
+    "46",
+    "4.20"
+   ],
+   "expected_sources": [
+    {
+     "file": "office_inventory.csv",
+     "version": null
+    },
+    {
+     "file": "shipping_rates.pdf",
+     "version": null
+    }
+   ],
+   "recall": 1.0,
+   "wrong_hits": [],
+   "source_ok": true,
+   "passed": true
+  }
+ ]
+}
