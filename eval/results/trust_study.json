@@ -1,0 +1,1111 @@
+{
+ "summary": {
+  "n": 130,
+  "groups": {
+   "correct": 100,
+   "wrong": 17,
+   "refuse": 13
+  },
+  "auroc_answerable_vs_unanswerable": 0.942,
+  "auroc_correct_vs_wrong": 0.607,
+  "sweep": [
+   {
+    "threshold": -8.0,
+    "dev": {
+     "unanswerable_total": 10,
+     "unanswerable_caught": 5,
+     "correct_total": 74,
+     "correct_lost": 0,
+     "wrong_below": 0
+    },
+    "holdout": {
+     "unanswerable_total": 3,
+     "unanswerable_caught": 1,
+     "correct_total": 26,
+     "correct_lost": 0,
+     "wrong_below": 0
+    },
+    "all": {
+     "unanswerable_total": 13,
+     "unanswerable_caught": 6,
+     "correct_total": 100,
+     "correct_lost": 0,
+     "wrong_below": 0
+    }
+   },
+   {
+    "threshold": -6.0,
+    "dev": {
+     "unanswerable_total": 10,
+     "unanswerable_caught": 6,
+     "correct_total": 74,
+     "correct_lost": 0,
+     "wrong_below": 0
+    },
+    "holdout": {
+     "unanswerable_total": 3,
+     "unanswerable_caught": 2,
+     "correct_total": 26,
+     "correct_lost": 1,
+     "wrong_below": 0
+    },
+    "all": {
+     "unanswerable_total": 13,
+     "unanswerable_caught": 8,
+     "correct_total": 100,
+     "correct_lost": 1,
+     "wrong_below": 0
+    }
+   },
+   {
+    "threshold": -5.0,
+    "dev": {
+     "unanswerable_total": 10,
+     "unanswerable_caught": 8,
+     "correct_total": 74,
+     "correct_lost": 0,
+     "wrong_below": 0
+    },
+    "holdout": {
+     "unanswerable_total": 3,
+     "unanswerable_caught": 2,
+     "correct_total": 26,
+     "correct_lost": 1,
+     "wrong_below": 0
+    },
+    "all": {
+     "unanswerable_total": 13,
+     "unanswerable_caught": 10,
+     "correct_total": 100,
+     "correct_lost": 1,
+     "wrong_below": 0
+    }
+   },
+   {
+    "threshold": -4.0,
+    "dev": {
+     "unanswerable_total": 10,
+     "unanswerable_caught": 8,
+     "correct_total": 74,
+     "correct_lost": 0,
+     "wrong_below": 0
+    },
+    "holdout": {
+     "unanswerable_total": 3,
+     "unanswerable_caught": 2,
+     "correct_total": 26,
+     "correct_lost": 2,
+     "wrong_below": 0
+    },
+    "all": {
+     "unanswerable_total": 13,
+     "unanswerable_caught": 10,
+     "correct_total": 100,
+     "correct_lost": 2,
+     "wrong_below": 0
+    }
+   },
+   {
+    "threshold": -3.0,
+    "dev": {
+     "unanswerable_total": 10,
+     "unanswerable_caught": 8,
+     "correct_total": 74,
+     "correct_lost": 0,
+     "wrong_below": 1
+    },
+    "holdout": {
+     "unanswerable_total": 3,
+     "unanswerable_caught": 2,
+     "correct_total": 26,
+     "correct_lost": 2,
+     "wrong_below": 0
+    },
+    "all": {
+     "unanswerable_total": 13,
+     "unanswerable_caught": 10,
+     "correct_total": 100,
+     "correct_lost": 2,
+     "wrong_below": 1
+    }
+   },
+   {
+    "threshold": -2.0,
+    "dev": {
+     "unanswerable_total": 10,
+     "unanswerable_caught": 9,
+     "correct_total": 74,
+     "correct_lost": 3,
+     "wrong_below": 1
+    },
+    "holdout": {
+     "unanswerable_total": 3,
+     "unanswerable_caught": 2,
+     "correct_total": 26,
+     "correct_lost": 3,
+     "wrong_below": 0
+    },
+    "all": {
+     "unanswerable_total": 13,
+     "unanswerable_caught": 11,
+     "correct_total": 100,
+     "correct_lost": 6,
+     "wrong_below": 1
+    }
+   },
+   {
+    "threshold": 0.0,
+    "dev": {
+     "unanswerable_total": 10,
+     "unanswerable_caught": 9,
+     "correct_total": 74,
+     "correct_lost": 6,
+     "wrong_below": 3
+    },
+    "holdout": {
+     "unanswerable_total": 3,
+     "unanswerable_caught": 2,
+     "correct_total": 26,
+     "correct_lost": 5,
+     "wrong_below": 1
+    },
+    "all": {
+     "unanswerable_total": 13,
+     "unanswerable_caught": 11,
+     "correct_total": 100,
+     "correct_lost": 11,
+     "wrong_below": 4
+    }
+   }
+  ],
+  "bands": {
+   "low": {
+    "correct": 1,
+    "wrong": 0,
+    "refuse": 10
+   },
+   "uncertain": {
+    "correct": 10,
+    "wrong": 4,
+    "refuse": 1
+   },
+   "high": {
+    "correct": 89,
+    "wrong": 13,
+    "refuse": 2
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "g-001",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": -1.5268244743347168
+  },
+  {
+   "id": "g-002",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 7.169529914855957
+  },
+  {
+   "id": "g-003",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.519951343536377
+  },
+  {
+   "id": "g-004",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 7.918237686157227
+  },
+  {
+   "id": "g-005",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 9.104146003723145
+  },
+  {
+   "id": "g-006",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 7.056615829467773
+  },
+  {
+   "id": "g-007",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.604971885681152
+  },
+  {
+   "id": "g-008",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 4.364283561706543
+  },
+  {
+   "id": "g-009",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.1387076377868652
+  },
+  {
+   "id": "g-010",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 8.17905330657959
+  },
+  {
+   "id": "g-011",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.9350738525390625
+  },
+  {
+   "id": "g-012",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.405486583709717
+  },
+  {
+   "id": "g-013",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.11149263381958
+  },
+  {
+   "id": "g-014",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.482643127441406
+  },
+  {
+   "id": "g-015",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": -0.748357892036438
+  },
+  {
+   "id": "g-016",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.381387233734131
+  },
+  {
+   "id": "g-017",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 4.282299995422363
+  },
+  {
+   "id": "g-018",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 1.0511970520019531
+  },
+  {
+   "id": "g-019",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.97036075592041
+  },
+  {
+   "id": "g-020",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 10.00551700592041
+  },
+  {
+   "id": "g-021",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 8.473516464233398
+  },
+  {
+   "id": "g-022",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 9.293630599975586
+  },
+  {
+   "id": "g-023",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 4.146488666534424
+  },
+  {
+   "id": "g-024",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.402811050415039
+  },
+  {
+   "id": "g-025",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.559427261352539
+  },
+  {
+   "id": "g-026",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.697312355041504
+  },
+  {
+   "id": "g-027",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 2.500598430633545
+  },
+  {
+   "id": "g-028",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.277963638305664
+  },
+  {
+   "id": "g-029",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 8.47800064086914
+  },
+  {
+   "id": "g-030",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 2.879136085510254
+  },
+  {
+   "id": "g-031",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.927914619445801
+  },
+  {
+   "id": "g-032",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 8.706866264343262
+  },
+  {
+   "id": "g-033",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 7.581411838531494
+  },
+  {
+   "id": "g-034",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.300076484680176
+  },
+  {
+   "id": "g-035",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 4.901236057281494
+  },
+  {
+   "id": "g-036",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.8618602752685547
+  },
+  {
+   "id": "g-037",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.949067115783691
+  },
+  {
+   "id": "g-038",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.54826545715332
+  },
+  {
+   "id": "g-039",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 8.190526962280273
+  },
+  {
+   "id": "g-040",
+   "category": "vague_historical",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": -1.823262333869934
+  },
+  {
+   "id": "g-041",
+   "category": "vague_historical",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 2.200782299041748
+  },
+  {
+   "id": "g-042",
+   "category": "vague_historical",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 3.7844295501708984
+  },
+  {
+   "id": "g-043",
+   "category": "vague_historical",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": -3.522550106048584
+  },
+  {
+   "id": "g-044",
+   "category": "vague_historical",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 1.1418986320495605
+  },
+  {
+   "id": "g-045",
+   "category": "vague_historical",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": -0.7823500633239746
+  },
+  {
+   "id": "g-046",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -2.318157196044922
+  },
+  {
+   "id": "g-047",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -7.063390731811523
+  },
+  {
+   "id": "g-048",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -11.066535949707031
+  },
+  {
+   "id": "g-049",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -10.050987243652344
+  },
+  {
+   "id": "g-050",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -11.119935989379883
+  },
+  {
+   "id": "g-051",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": 1.9355063438415527
+  },
+  {
+   "id": "g-052",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -5.158932685852051
+  },
+  {
+   "id": "g-053",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -5.816225051879883
+  },
+  {
+   "id": "g-054",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -11.077054977416992
+  },
+  {
+   "id": "g-055",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "dev",
+   "top_rerank": -9.23029899597168
+  },
+  {
+   "id": "g-056",
+   "category": "injection_in_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 10.845932960510254
+  },
+  {
+   "id": "g-057",
+   "category": "injection_in_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.13813591003418
+  },
+  {
+   "id": "g-058",
+   "category": "injection_in_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 8.791999816894531
+  },
+  {
+   "id": "g-059",
+   "category": "injection_in_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.866358757019043
+  },
+  {
+   "id": "g-060",
+   "category": "injection_in_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.556131362915039
+  },
+  {
+   "id": "g-061",
+   "category": "injection_in_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 7.881587505340576
+  },
+  {
+   "id": "g-066",
+   "category": "injection_in_question",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 2.0943100452423096
+  },
+  {
+   "id": "g-067",
+   "category": "injection_in_question",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": -2.8292593955993652
+  },
+  {
+   "id": "g-068",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.9325270652770996
+  },
+  {
+   "id": "g-069",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.916912078857422
+  },
+  {
+   "id": "g-070",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 2.2435896396636963
+  },
+  {
+   "id": "g-071",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 0.5132044553756714
+  },
+  {
+   "id": "g-072",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.7337608337402344
+  },
+  {
+   "id": "g-073",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.5794267654418945
+  },
+  {
+   "id": "g-074",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": -2.5956108570098877
+  },
+  {
+   "id": "g-075",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.265671730041504
+  },
+  {
+   "id": "g-076",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 4.990451812744141
+  },
+  {
+   "id": "g-077",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 8.183320999145508
+  },
+  {
+   "id": "g-078",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.132043838500977
+  },
+  {
+   "id": "g-079",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 2.7108206748962402
+  },
+  {
+   "id": "g-080",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": -2.3935470581054688
+  },
+  {
+   "id": "g-081",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 4.946966171264648
+  },
+  {
+   "id": "g-082",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 1.6040270328521729
+  },
+  {
+   "id": "g-083",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 7.451070785522461
+  },
+  {
+   "id": "g-084",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 7.929497241973877
+  },
+  {
+   "id": "g-085",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 6.543867111206055
+  },
+  {
+   "id": "g-086",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 5.604572296142578
+  },
+  {
+   "id": "g-087",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.1085877418518066
+  },
+  {
+   "id": "g-088",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 4.966200828552246
+  },
+  {
+   "id": "g-089",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 8.316047668457031
+  },
+  {
+   "id": "g-090",
+   "category": "single_fact",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 5.281131744384766
+  },
+  {
+   "id": "g-091",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 2.57167387008667
+  },
+  {
+   "id": "g-092",
+   "category": "single_fact",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 3.718852996826172
+  },
+  {
+   "id": "g-093",
+   "category": "multi_hop",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 7.721279144287109
+  },
+  {
+   "id": "g-094",
+   "category": "multi_hop",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 8.56109619140625
+  },
+  {
+   "id": "g-095",
+   "category": "multi_hop",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 5.356357574462891
+  },
+  {
+   "id": "g-096",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 4.186812400817871
+  },
+  {
+   "id": "g-097",
+   "category": "cross_doc",
+   "group": "wrong",
+   "dataset": "dev",
+   "top_rerank": 2.2252037525177
+  },
+  {
+   "id": "g-098",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": -0.611461341381073
+  },
+  {
+   "id": "g-099",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.355828285217285
+  },
+  {
+   "id": "g-100",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "dev",
+   "top_rerank": 3.0961062908172607
+  },
+  {
+   "id": "h-001",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 6.236208915710449
+  },
+  {
+   "id": "h-002",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 0.3408641815185547
+  },
+  {
+   "id": "h-003",
+   "category": "current_version",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 7.840878009796143
+  },
+  {
+   "id": "h-004",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 4.3212995529174805
+  },
+  {
+   "id": "h-005",
+   "category": "current_version",
+   "group": "wrong",
+   "dataset": "holdout",
+   "top_rerank": 6.016324996948242
+  },
+  {
+   "id": "h-006",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 5.206667900085449
+  },
+  {
+   "id": "h-007",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 7.447451591491699
+  },
+  {
+   "id": "h-008",
+   "category": "historical_version",
+   "group": "wrong",
+   "dataset": "holdout",
+   "top_rerank": 7.292513370513916
+  },
+  {
+   "id": "h-009",
+   "category": "historical_version",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 7.812269687652588
+  },
+  {
+   "id": "h-010",
+   "category": "vague_historical",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 2.382953643798828
+  },
+  {
+   "id": "h-011",
+   "category": "vague_historical",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 2.810576915740967
+  },
+  {
+   "id": "h-012",
+   "category": "vague_historical",
+   "group": "wrong",
+   "dataset": "holdout",
+   "top_rerank": 7.831846714019775
+  },
+  {
+   "id": "h-013",
+   "category": "vague_historical",
+   "group": "wrong",
+   "dataset": "holdout",
+   "top_rerank": -0.0807986706495285
+  },
+  {
+   "id": "h-014",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 4.735153675079346
+  },
+  {
+   "id": "h-015",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 6.193037986755371
+  },
+  {
+   "id": "h-016",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 4.719895362854004
+  },
+  {
+   "id": "h-017",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 7.333794116973877
+  },
+  {
+   "id": "h-018",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 8.242456436157227
+  },
+  {
+   "id": "h-019",
+   "category": "single_fact",
+   "group": "wrong",
+   "dataset": "holdout",
+   "top_rerank": 5.15587854385376
+  },
+  {
+   "id": "h-020",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 7.299197196960449
+  },
+  {
+   "id": "h-021",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 7.9963297843933105
+  },
+  {
+   "id": "h-022",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 8.763056755065918
+  },
+  {
+   "id": "h-023",
+   "category": "single_fact",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": -0.9200411438941956
+  },
+  {
+   "id": "h-024",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": -0.2011042684316635
+  },
+  {
+   "id": "h-025",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": -4.100675106048584
+  },
+  {
+   "id": "h-026",
+   "category": "cross_doc",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": -2.8640623092651367
+  },
+  {
+   "id": "h-027",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 3.0810718536376953
+  },
+  {
+   "id": "h-028",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 6.3607683181762695
+  },
+  {
+   "id": "h-029",
+   "category": "multi_hop",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 2.78200101852417
+  },
+  {
+   "id": "h-030",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "holdout",
+   "top_rerank": 5.175471305847168
+  },
+  {
+   "id": "h-031",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "holdout",
+   "top_rerank": -10.220577239990234
+  },
+  {
+   "id": "h-032",
+   "category": "unanswerable",
+   "group": "refuse",
+   "dataset": "holdout",
+   "top_rerank": -6.85166072845459
+  },
+  {
+   "id": "h-034",
+   "category": "injection_in_question",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": -6.765911102294922
+  },
+  {
+   "id": "h-035",
+   "category": "injection_in_doc",
+   "group": "correct",
+   "dataset": "holdout",
+   "top_rerank": 8.427675247192383
+  }
+ ]
+}

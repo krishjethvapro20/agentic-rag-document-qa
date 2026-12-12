@@ -162,6 +162,7 @@ def stream_answer(
         "version_conflicts": [],
         "injection_flags": [],
         "final_contexts": [],
+        "trust": {},
     }
 
     final_answer = ""
@@ -266,6 +267,7 @@ def stream_answer(
                     accumulated_trace["insufficient_context"] = node_update.get("insufficient_context", False)
                     accumulated_trace["sources_used"] = node_update.get("sources_used", [])
                     accumulated_trace["final_contexts"] = node_update.get("final_contexts", [])
+                    accumulated_trace["trust"] = node_update.get("trust", {}) or {}
 
     except Exception as e:
         logger.error(f"[stream_answer] Pipeline execution failed: {e}", exc_info=True)

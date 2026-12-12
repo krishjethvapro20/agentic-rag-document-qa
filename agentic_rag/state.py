@@ -137,3 +137,6 @@ class AgentState(TypedDict):
 
     # Contexts the generator actually saw (after conflict resolution), for faithfulness judging
     final_contexts: List[Dict[str, Any]]
+
+    # Retrieval confidence from the reranker score: {top_rerank, level, would_refuse, ...}
+    trust: Dict[str, Any]

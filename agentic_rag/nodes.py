@@ -335,6 +335,27 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
             "injection_flags": guard_flags,
         }
 
+    from agentic_rag.trust import compute_trust, is_low_confidence_refusal_enabled
+    trust = compute_trust(active_results)
+    if is_low_confidence_refusal_enabled() and trust["would_refuse"]:
+        logger.info(f"[grader_node] Low retrieval confidence (top rerank {trust['top_rerank']} < {trust['refuse_below']}); skipping the grader LLM call.")
+        low_items = [
+            {
+                "sub_query_id": item.get("sub_query_id", "sq_0"),
+                "sub_query": item.get("sub_query", ""),
+                "sufficient": False,
+                "missing_info": "Retrieved text is far from the question (low retrieval confidence).",
+            }
+            for item in active_results
+        ]
+        return {
+            "coverage": 0.0,
+            "sub_query_results": low_items,
+            "failed_sub_queries": [],
+            "injection_flags": guard_flags,
+            "trust": trust,
+        }
+
     # Format all sub-queries and their full candidate parent chunks for a single batch call.
     # If the batched prompt gets too large, cap the number of parents per sub-query rather than truncating text.
     max_grader_prompt_chars = 14000
@@ -758,6 +779,7 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
             "sources_used": [],
             "version_conflicts": version_conflicts,
             "final_contexts": [],
+            "trust": state.get("trust") or {},
         }
 
     # Format context blocks with source and page attribution (uses full parent text)
@@ -851,6 +873,8 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         logger.error(f"[generate_node] Generation failed: {e}", exc_info=True)
         answer_text = "An error occurred while generating the answer. Please try again."
 
+    from agentic_rag.trust import trust_from_parents
+    trust = trust_from_parents(relevant_parents)
     logger.info(f"[generate_node] Answer generated ({len(answer_text)} chars) with {len(sources_used)} source(s).")
     return {
         "messages": [AIMessage(content=answer_text)],
@@ -859,4 +883,5 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         "sources_used": sources_used,
         "version_conflicts": version_conflicts,
         "final_contexts": final_contexts,
+        "trust": trust,
     }
