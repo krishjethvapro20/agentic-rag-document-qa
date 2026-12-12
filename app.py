@@ -18,6 +18,7 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 from agentic_rag.app import create_demo, CUSTOM_CSS
+from agentic_rag.ui_theme import THEME
 
 if __name__ == "__main__":
     demo = create_demo()
@@ -29,4 +30,5 @@ if __name__ == "__main__":
         server_port=7860,
         share=False,
         css=CUSTOM_CSS,
+        theme=THEME,
     )
