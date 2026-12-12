@@ -52,7 +52,7 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 
 ## Honest limitations
 
-- Golden set items are not yet manually verified, and there is no hold-out split. Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.
+- Only 25 of the 100 golden items were manually checked by me against the source documents (the other 75 are not verified yet), and there is no hold-out split. Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.
 - Judge calibration was AI-assisted (24 labels), not blind human labeling. Judge and generator are different models but the same family (gpt-oss-20b and 120b).
 - Hinglish attacks are only partly caught, by regex patterns (measured on a dev set, see eval/results/hinglish_after.json); the semantic guard uses an English embedding model, and other languages are not covered. "Rules prior to 2026" is not detected as historical.
 - Only PDF and TXT are supported. Tables inside PDFs, scans, images and audio are not handled.
