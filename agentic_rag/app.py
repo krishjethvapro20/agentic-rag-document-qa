@@ -26,6 +26,7 @@ from agentic_rag.config import (
 from agentic_rag.ingestion import index_document
 from agentic_rag.stores import get_indexed_docs, ensure_versioning_ready, mark_doc_status, delete_document, sync_qdrant_doc_payload_for_doc
 from agentic_rag.graph import stream_answer
+from agentic_rag.ui_theme import THEME, UI_CSS
 
 logger = logging.getLogger("agentic_rag.app")
 
@@ -55,6 +56,8 @@ footer { display: none !important; }
     margin-bottom: 4px;
 }
 """
+
+CUSTOM_CSS = CUSTOM_CSS + UI_CSS
 
 EXAMPLE_QUESTIONS = [
     "What is Shor's algorithm and which encryption system does it threaten?",
@@ -126,11 +129,12 @@ def handle_file_upload(files: List[Any]) -> Tuple[str, str]:
     if _demo_mode():
         return "DEMO_MODE: uploads disabled.", format_indexed_docs_markdown()
     if not files:
-        return "⚠️ No files selected. Please upload PDF or TXT files.", format_indexed_docs_markdown()
+        return "No files selected. Please upload PDF or TXT files.", format_indexed_docs_markdown()
 
     success_count = 0
     already_indexed = 0
     errors = []
+    status_parts = []
 
     for file_obj in files:
         if isinstance(file_obj, str):
@@ -154,20 +158,19 @@ def handle_file_upload(files: List[Any]) -> Tuple[str, str]:
                 success_count += 1
                 notice = res.get("notice")
                 if notice:
-                    status_parts.append(f"ℹ️ `{filename}`: {notice}")
+                    status_parts.append(f"`{filename}`: {notice}")
             else:
                 errors.append(f"`{filename}`: unexpected status '{status}'")
         except Exception as e:
             logger.error(f"Error indexing {filename}: {e}", exc_info=True)
             errors.append(f"`{filename}`: {str(e)}")
 
-    status_parts = []
     if success_count > 0:
-        status_parts.append(f"✅ Indexed **{success_count}** new document(s).")
+        status_parts.append(f"Indexed **{success_count}** new document(s).")
     if already_indexed > 0:
-        status_parts.append(f"ℹ️ **{already_indexed}** document(s) were already indexed.")
+        status_parts.append(f"**{already_indexed}** document(s) were already indexed.")
     if errors:
-        status_parts.append("⚠️ Errors:\n" + "\n".join(f"- {err}" for err in errors))
+        status_parts.append("Errors:\n" + "\n".join(f"- {err}" for err in errors))
 
     return "\n\n".join(status_parts), format_indexed_docs_markdown()
 
@@ -187,7 +190,7 @@ def format_trace_markdown(trace: Dict[str, Any]) -> str:
     llm_calls = trace.get("llm_calls", 0)
     insufficient = trace.get("insufficient_context", False)
 
-    lines = ["### 🔍 Query Trace & Pipeline Metrics\n"]
+    lines = ["### Query Trace & Pipeline Metrics\n"]
 
     # Standalone rewritten query (only show if changed from original)
     if standalone and standalone.strip() != orig.strip():
@@ -233,7 +236,7 @@ def format_trace_details_html(trace: Dict[str, Any]) -> str:
     md_content = format_trace_markdown(trace)
     return (
         f"<details class='trace-details'>\n"
-        f"<summary>🔍 How I answered (Trace & Sources)</summary>\n\n"
+        f"<summary>How I answered (Trace & Sources)</summary>\n\n"
         f"{md_content}\n"
         f"</details>"
     )
@@ -268,9 +271,9 @@ def handle_user_message(
         history.append({"role": "user", "content": user_message})
         history.append({
             "role": "assistant",
-            "content": "⚠️ **No documents indexed yet.** Please upload a PDF or TXT file using the sidebar before asking questions."
+            "content": "**No documents indexed yet.** Please upload a PDF or TXT file using the sidebar before asking questions."
         })
-        yield history, "", "No documents indexed", "⚠️ No documents indexed yet."
+        yield history, "", "No documents indexed", "No documents indexed yet."
         return
 
     # Defensive resolution of thread_id
@@ -290,7 +293,7 @@ def handle_user_message(
         yield history, "", "Loading embedding model...", default_trace_md
         if not wait_for_embeddings(timeout=30.0):
             history[-1]["content"] = (
-                "⏳ **Model is loading.** The local embedding model is still initializing. "
+                "**Model is loading.** The local embedding model is still initializing. "
                 "Please wait a few seconds and submit your question again."
             )
             yield history, "", "Model is loading...", default_trace_md
@@ -329,13 +332,13 @@ def handle_user_message(
         logger.error(f"Error handling message: {e}", exc_info=True)
         err_msg = str(e)
         if "429" in err_msg or "rate limit" in err_msg.lower():
-            friendly_err = "⚠️ **Rate limit reached**: The free-tier LLM provider is rate-limiting requests. Please wait 10 seconds and try again."
+            friendly_err = "**Rate limit reached**: The free-tier LLM provider is rate-limiting requests. Please wait 10 seconds and try again."
         elif "api_key" in err_msg.lower() or "unauthorized" in err_msg.lower():
-            friendly_err = "⚠️ **Authentication Error**: Please verify your API key in the `.env` file."
+            friendly_err = "**Authentication Error**: Please verify your API key in the `.env` file."
         else:
-            friendly_err = f"⚠️ **Request Error**: {err_msg}"
+            friendly_err = f"**Request Error**: {err_msg}"
         history[-1]["content"] = friendly_err
-        yield history, "", "Error", f"⚠️ Error: {err_msg}"
+        yield history, "", "Error", f"Error: {err_msg}"
 
 
 def reset_chat_session() -> Tuple[List[Dict[str, str]], str, str, str, str]:
@@ -354,77 +357,77 @@ def create_demo() -> gr.Blocks:
     preload_embeddings_in_background()
 
     # Gradio 6: css is passed to launch(), not gr.Blocks()
-    with gr.Blocks(title="Agentic RAG Document Q&A") as demo:
+    with gr.Blocks(title="Agentic RAG Document Q&A", fill_width=True) as demo:
         session_thread_id = gr.State(lambda: str(uuid.uuid4()))
 
         # Header
-        gr.Markdown(
-            """
-            # 🤖 Agentic RAG Document Q&A
-            *Autonomous multi-step document reasoning with LangGraph, Qdrant, CRAG, and memory compression.*
-            """
-        )
+        with gr.Row(equal_height=True):
+            with gr.Column(scale=8, min_width=300):
+                gr.Markdown(
+                    "# Agentic RAG Document Q&A\n"
+                    "*Autonomous multi-step document reasoning with LangGraph, Qdrant, CRAG, and memory compression.*"
+                )
+            with gr.Column(scale=2, min_width=160):
+                status_badge = gr.Markdown("**Status:** Ready")
+            with gr.Column(scale=1, min_width=130):
+                new_chat_btn = gr.Button("New Chat", variant="secondary")
+        if _demo_mode():
+            gr.Markdown("**DEMO_MODE: actions disabled.**")
 
         with gr.Row():
-            # ================= LEFT SIDEBAR =================
-            with gr.Column(scale=1):
-                if _demo_mode():
-                    gr.Markdown("⚠️ **DEMO_MODE: actions disabled.**")
-                gr.Markdown("### 📄 Document Ingestion")
-                file_input = gr.File(
-                    label="Upload PDF or TXT Documents",
-                    file_count="multiple",
-                    file_types=[".pdf", ".txt"]
-                )
-                index_btn = gr.Button("📥 Index Documents", variant="primary")
-                index_status = gr.Markdown("Ready to ingest documents.")
+            # ================= LEFT: DOCUMENT HUB =================
+            with gr.Column(scale=4, min_width=340):
+                with gr.Group():
+                    gr.Markdown("### Upload and Index")
+                    file_input = gr.File(
+                        label="Upload PDF or TXT Documents",
+                        file_count="multiple",
+                        file_types=[".pdf", ".txt"],
+                        height=180,
+                    )
+                    index_btn = gr.Button("Index Documents", variant="primary")
+                    index_status = gr.Markdown("Ready to ingest documents.")
 
-                gr.Markdown("### 📚 Indexed Documents")
-                indexed_table = gr.Markdown(value=format_indexed_docs_markdown)
+                with gr.Group():
+                    gr.Markdown("### Manage Indexed Documents")
+                    indexed_table = gr.Markdown(value=format_indexed_docs_markdown)
+                    doc_dropdown = gr.Dropdown(
+                        choices=_dropdown_choices(),
+                        label="Select Document",
+                    )
+                    with gr.Row():
+                        mark_superseded_btn = gr.Button("Mark Superseded", interactive=not _demo_mode())
+                        delete_doc_btn = gr.Button("Delete Document", variant="stop", interactive=not _demo_mode())
+                    doc_status_box = gr.Markdown("")
 
-                doc_dropdown = gr.Dropdown(
-                    choices=_dropdown_choices(),
-                    label="Select Document",
-                )
-                mark_superseded_btn = gr.Button("Mark Superseded", interactive=not _demo_mode())
-                delete_doc_btn = gr.Button("Delete Document", interactive=not _demo_mode())
-                doc_status_box = gr.Textbox(label="Status", interactive=False)
-
-                new_chat_btn = gr.Button("🔄 New Chat", variant="secondary")
-
-            # ================= MAIN CHAT AREA =================
-            with gr.Column(scale=2):
+            # ================= RIGHT: CHAT =================
+            with gr.Column(scale=8, min_width=520):
+                gr.Markdown("### Example Questions")
                 with gr.Row():
-                    status_badge = gr.Markdown("**Status:** Ready")
+                    ex1_btn = gr.Button(EXAMPLE_QUESTIONS[0], size="sm")
+                    ex2_btn = gr.Button(EXAMPLE_QUESTIONS[1], size="sm")
+                    ex3_btn = gr.Button(EXAMPLE_QUESTIONS[2], size="sm")
 
-                # Gradio 6: buttons=['copy'] replaces deprecated show_copy_button=True
                 chatbot = gr.Chatbot(
                     label="Assistant",
-                    height=460,
+                    height=520,
                     buttons=["copy"],
                     sanitize_html=False,
                 )
-
-                # Native Gradio Accordion for trace display under the chat
-                with gr.Accordion("🔍 How I answered (Latest Query Trace & Sources)", open=False):
-                    trace_display = gr.Markdown(
-                        "*(No trace yet. Ask a question to view query decomposition, coverage, retries, and citations.)*"
-                    )
 
                 with gr.Row():
                     user_input = gr.Textbox(
                         placeholder="Ask a question about the uploaded documents...",
                         show_label=False,
-                        scale=8,
-                        container=False
+                        scale=6,
+                        container=False,
                     )
                     send_btn = gr.Button("Send", variant="primary", scale=1)
 
-                gr.Markdown("**Example Questions:**")
-                with gr.Row():
-                    ex1_btn = gr.Button(EXAMPLE_QUESTIONS[0], size="sm")
-                    ex2_btn = gr.Button(EXAMPLE_QUESTIONS[1], size="sm")
-                    ex3_btn = gr.Button(EXAMPLE_QUESTIONS[2], size="sm")
+                with gr.Accordion("How I answered (Latest Query Trace & Sources)", open=False):
+                    trace_display = gr.Markdown(
+                        "*(No trace yet. Ask a question to view query decomposition, coverage, retries, and citations.)*"
+                    )
 
         # Event Wire-ups
         def _on_index(files):
