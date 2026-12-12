@@ -151,7 +151,24 @@ LLM judge on the new answers: 29/31 judged answers correct (refusal items are no
 
 The two real failures are historical-detection misses on phrasing that the regex does not cover. They are reported as a known limitation and were deliberately not fixed, so this set stays a blind measurement of that weakness. Counting every correct answer as a pass would give 33/35; that is my judgement after seeing the results, so the headline stays at the measured pass rate.
 
-## 10. Known limits
+## 10. Tables and office files (CSV, XLSX, DOCX, PDF tables)
+
+Each table row is stored as one line with its column names (for example: Region: Europe | Weight class: Heavy | Rate per kg (USD): 4.45). 12 lookup questions over a CSV, a two-sheet XLSX, a DOCX table and a PDF table were asked through the full pipeline, with the 15-file main corpus indexed next to them as distractors. The data is invented and the questions were written by the assistant together with the loaders and are not manually verified, so this is a small easy dev set.
+
+| Format | Questions | Passed |
+|---|---|---|
+| csv | 4 | 4 |
+| xlsx | 3 | 3 |
+| docx | 2 | 2 |
+| pdf | 4 | 4 |
+
+Overall: 12/12 passed (Wilson 95% interval 76-100%), 12/12 cited the right file, 0 answers contained a value from a neighbouring row or sheet.
+
+PDF table extraction on versus off, on the 4 questions that use the PDF: 4 passed with extraction on, 4 with it off. This test shows no measurable gain from PDF table extraction; the plain text of this simple ruled table was already enough. Real-world PDF tables may behave differently and were not tested.
+
+Not covered: merged cells, tables that span pages, scanned PDFs, very large sheets. Citations for XLSX use the sheet number as the page.
+
+## 11. Known limits
 
 1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.
 2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.

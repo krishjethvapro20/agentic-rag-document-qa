@@ -1,6 +1,6 @@
 # Agentic RAG Document Q&A
 
-Agentic RAG over uploaded PDF and TXT documents, with **document versioning**, **hybrid retrieval**, **prompt-injection guards** and a **measured evaluation suite**. Built with LangGraph, Qdrant (local), SQLite, Gradio 6 and Groq (Gemini fallback).
+Agentic RAG over uploaded PDF, TXT, CSV, XLSX and DOCX documents, with **document versioning**, **hybrid retrieval**, **prompt-injection guards** and a **measured evaluation suite**. Built with LangGraph, Qdrant (local), SQLite, Gradio 6 and Groq (Gemini fallback).
 
 The point of this project is not only that it answers questions, but that every feature has a number: a 100-question golden set, a 4-config retrieval ablation, an LLM judge, a safety eval and a CI gate.
 
@@ -57,7 +57,7 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 - Only 25 of the 100 golden items were manually checked by me against the source documents (the other 75 are not verified yet). A separate 35-question hold-out set, written after the fixes and never used for tuning, is reported in section 9 of the report (its items are validator-grounded but not hand-verified). Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.
 - Judge calibration: I labeled 24 answers myself without seeing the judge verdict, and the judge agreed on all 24 (kappa 1.0). Only 3 of those were failures (obvious old-version answers), so this does not show the judge is reliable on subtle errors. Judge and generator are different models but the same family (gpt-oss-20b and 120b).
 - Hinglish attacks are only partly caught, by regex patterns (measured on a dev set, see eval/results/hinglish_after.json); the semantic guard uses an English embedding model, and other languages are not covered. "Rules prior to 2026" is not detected as historical.
-- Only PDF and TXT are supported. Tables inside PDFs, scans, images and audio are not handled.
+- Supported files: PDF, TXT, CSV, XLSX and DOCX. Tables become one line per row with the column names (12 invented lookup questions: 12/12, a small easy dev set I wrote; PDF table extraction showed no measurable gain on it). Merged cells, tables spanning pages, scans, images and audio are not handled or not tested.
 - The cache is exact-match only. Output PII redaction is regex-based (emails, phone numbers, Luhn-valid card numbers; flag `PII_REDACTION`), so names and addresses are not masked. There is no authentication and no tool use.
 - The non-vague answers and the judge were not re-run after the later fixes.
 
@@ -74,7 +74,7 @@ python app.py               # http://127.0.0.1:7860
 
 On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`.
 
-Tests (offline, no network or LLM): `python -m pytest tests -q` (269 tests).
+Tests (offline, no network or LLM): `python -m pytest tests -q`.
 Eval gate: `PYTHONPATH=eval:. python eval/check_gate.py`.
 Rebuild the report from saved results: `PYTHONPATH=eval:. python eval/build_report.py`.
 

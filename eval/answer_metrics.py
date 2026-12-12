@@ -8,7 +8,13 @@ import re
 from typing import Optional
 
 try:  # Prefer the shared normalizer from the golden validator.
-    from eval.validate_golden import _normalize as _normalize_text
+    import importlib.util as _ilu
+    from pathlib import Path as _Path
+
+    _spec = _ilu.spec_from_file_location("_validate_golden_shared", str(_Path(__file__).resolve().parent / "validate_golden.py"))
+    _mod = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    _normalize_text = _mod._normalize
 except Exception:  # pragma: no cover - fallback when eval is not on sys.path
     _UNICODE_MAP = {
         "\u2011": "-",  # non-breaking hyphen
