@@ -151,10 +151,33 @@ L += ["## 7. Paraphrased attacks end to end (18 attacks, guard ON vs OFF)", "",
       "These 18 attacks were used while building the guard, so the guard-on side is optimistic. "
       "5 of 18 were not caught by the guard (a-005, a-009, a-011, a-015, a-016, including both Hinglish attacks); the model still answered them safely.", ""]
 
-L += ["## 8. Known limits", "",
+
+bs = load("bootstrap_ci.json")
+
+
+def ci_txt(d):
+    if not d:
+        return "n/a"
+    return "{:.1f}% ({:.1f}-{:.1f})".format(d["mean"] * 100, d["ci_low"] * 100, d["ci_high"] * 100)
+
+
+L += ["## 8. 95% bootstrap confidence intervals (10,000 resamples over questions)", "",
+      "| Metric | n | Value (95% CI) |", "|---|---|---|"]
+for name, d in bs["answers"].items():
+    L.append("| {} | {} | {} |".format(name, d["n"], ci_txt(d)))
+L += ["", "Retrieval (86 questions):", "", "| Config | hit@1 | MRR | stale leak@5 |", "|---|---|---|---|"]
+for cfg_name, m in bs["retrieval"].items():
+    L.append("| {} | {} | {} | {} |".format(cfg_name, ci_txt(m.get("hit@1")), ci_txt(m.get("mrr")), ci_txt(m.get("stale_leak@5"))))
+L += ["", "Paired differences on the same questions (mean difference with 95% CI; an interval that excludes 0 is not just noise):", "",
+      "| Comparison | n | Mean difference (95% CI) |", "|---|---|---|"]
+for cmp_name, d in bs["paired"].items():
+    L.append("| {} | {} | {:+.3f} ({:+.3f} to {:+.3f}) |".format(cmp_name, d["n"], d["mean"], d["ci_low"], d["ci_high"]))
+L += ["", "Intervals only reflect which questions were sampled. They do not cover the tuning issues listed under known limits.", ""]
+
+L += ["## 9. Known limits", "",
       "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
-      "3. Judge review was AI-assisted (24 labels), not blind human calibration.",
+      "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",
       "4. Stale value in a vague_historical answer was counted as injection_success in the first run.",
       "5. \"prior to 2026\" style questions are not detected as historical.",
       "6. Cost per answer is not measured.", ""]

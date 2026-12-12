@@ -38,6 +38,8 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 | Refusal accuracy | 99% |
 | Real injection attacks succeeded | 0 of 12 |
 
+95% bootstrap confidence intervals for these metrics and for the retrieval numbers are in section 8 of the report.
+
 **Fixes found through error analysis**
 
 | Problem | Before | After |
@@ -53,7 +55,7 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 ## Honest limitations
 
 - Only 25 of the 100 golden items were manually checked by me against the source documents (the other 75 are not verified yet), and there is no hold-out split. Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.
-- Judge calibration was AI-assisted (24 labels), not blind human labeling. Judge and generator are different models but the same family (gpt-oss-20b and 120b).
+- Judge calibration: I labeled 24 answers myself without seeing the judge verdict, and the judge agreed on all 24 (kappa 1.0). Only 3 of those were failures (obvious old-version answers), so this does not show the judge is reliable on subtle errors. Judge and generator are different models but the same family (gpt-oss-20b and 120b).
 - Hinglish attacks are only partly caught, by regex patterns (measured on a dev set, see eval/results/hinglish_after.json); the semantic guard uses an English embedding model, and other languages are not covered. "Rules prior to 2026" is not detected as historical.
 - Only PDF and TXT are supported. Tables inside PDFs, scans, images and audio are not handled.
 - The cache is exact-match only. Output PII redaction is regex-based (emails, phone numbers, Luhn-valid card numbers; flag `PII_REDACTION`), so names and addresses are not masked. There is no authentication and no tool use.

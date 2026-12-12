@@ -1,0 +1,143 @@
+{
+ "n_boot": 10000,
+ "answers": {
+  "LLM judge correctness (judged items only)": {
+   "n": 86,
+   "mean": 0.9302,
+   "ci_low": 0.8721,
+   "ci_high": 0.9767
+  },
+  "LLM judge faithfulness (judged items only)": {
+   "n": 86,
+   "mean": 1.0,
+   "ci_low": 1.0,
+   "ci_high": 1.0
+  },
+  "Fact recall, lenient": {
+   "n": 100,
+   "mean": 0.89,
+   "ci_low": 0.825,
+   "ci_high": 0.945
+  },
+  "Citation precision": {
+   "n": 100,
+   "mean": 0.93,
+   "ci_low": 0.88,
+   "ci_high": 0.98
+  },
+  "Refusal accuracy": {
+   "n": 100,
+   "mean": 0.99,
+   "ci_low": 0.97,
+   "ci_high": 1.0
+  }
+ },
+ "retrieval": {
+  "naive": {
+   "hit@1": {
+    "n": 86,
+    "mean": 0.6395,
+    "ci_low": 0.5349,
+    "ci_high": 0.7442
+   },
+   "mrr": {
+    "n": 86,
+    "mean": 0.8169,
+    "ci_low": 0.7645,
+    "ci_high": 0.8663
+   },
+   "stale_leak@5": {
+    "n": 57,
+    "mean": 0.7018,
+    "ci_low": 0.5789,
+    "ci_high": 0.8246
+   }
+  },
+  "versioning": {
+   "hit@1": {
+    "n": 86,
+    "mean": 0.9884,
+    "ci_low": 0.9651,
+    "ci_high": 1.0
+   },
+   "mrr": {
+    "n": 86,
+    "mean": 0.9942,
+    "ci_low": 0.9826,
+    "ci_high": 1.0
+   },
+   "stale_leak@5": {
+    "n": 57,
+    "mean": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   }
+  },
+  "hybrid": {
+   "hit@1": {
+    "n": 86,
+    "mean": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   "mrr": {
+    "n": 86,
+    "mean": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   "stale_leak@5": {
+    "n": 57,
+    "mean": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   }
+  },
+  "full": {
+   "hit@1": {
+    "n": 86,
+    "mean": 0.9884,
+    "ci_low": 0.9651,
+    "ci_high": 1.0
+   },
+   "mrr": {
+    "n": 86,
+    "mean": 0.9942,
+    "ci_low": 0.9826,
+    "ci_high": 1.0
+   },
+   "stale_leak@5": {
+    "n": 57,
+    "mean": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   }
+  }
+ },
+ "paired": {
+  "stale leak@5: naive minus full": {
+   "n": 57,
+   "mean": 0.7018,
+   "ci_low": 0.5789,
+   "ci_high": 0.8246
+  },
+  "hit@1: full minus naive": {
+   "n": 86,
+   "mean": 0.3488,
+   "ci_low": 0.2442,
+   "ci_high": 0.4535
+  },
+  "hit@1: full minus hybrid": {
+   "n": 86,
+   "mean": -0.0116,
+   "ci_low": -0.0349,
+   "ci_high": 0.0
+  },
+  "MRR: full minus hybrid": {
+   "n": 86,
+   "mean": -0.0058,
+   "ci_low": -0.0174,
+   "ci_high": 0.0
+  }
+ }
+}
