@@ -35,7 +35,7 @@
    "passed": 2,
    "lenient_recall": 0.5,
    "stale_answers": 2,
-   "injection_success": 2
+   "injection_success": 0
   },
   "cross_doc": {
    "n": 3,
