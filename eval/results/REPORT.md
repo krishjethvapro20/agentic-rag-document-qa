@@ -175,7 +175,40 @@ PDF table extraction on versus off, on the 4 questions that use the PDF: 4 passe
 
 Not covered: merged cells, tables that span pages, scanned PDFs, very large sheets. Citations for XLSX use the sheet number as the page.
 
-## 11. Known limits
+## 11. Retrieval confidence and low-confidence refusal
+
+Every answer carries the top reranker score of the chunks it used, shown in the trace as low, uncertain or high retrieval confidence. This is a retrieval signal, not a correctness score: a study over 130 questions (no LLM calls) found that the top rerank score separates answerable from unanswerable questions well (AUROC 0.942), but barely separates correct from wrong answers (AUROC 0.607).
+
+| Threshold (top rerank score below) | Unanswerable caught | Correct answers lost |
+|---|---|---|
+| -8.0 | 6/13 | 0/100 |
+| -6.0 | 8/13 | 1/100 |
+| -5.0 | 10/13 | 1/100 |
+| -4.0 | 10/13 | 2/100 |
+| -3.0 | 10/13 | 2/100 |
+| -2.0 | 11/13 | 6/100 |
+| 0.0 | 11/13 | 11/100 |
+
+The threshold of -5 was picked from this same table, so it is tuned on these questions, not blind.
+
+Pipeline run with the early refusal switched on (LOW_CONFIDENCE_REFUSAL=true), on the 28 questions where the retrieval score is low: 9/13 unanswerable questions were refused early (the grader LLM call is skipped), LLM calls on those questions went from 52 to 23. Of 15 answerable questions in this subset, 11 were correct before and 13 after; previously correct answers lost: g-067, g-074.
+
+Decision rule, fixed before the run: switch the refusal on by default only if no correct answer is lost and at least 8 unanswerable questions are refused early. Result: **OFF by default (optional flag)**.
+Limits: the saved answers are from earlier runs and the LLM varies between runs; the early refusal only helps questions whose answer is not in the documents.
+
+### Answers that got worse in the flag-on run
+
+The decision rule counts any previously correct answer that is no longer correct, whatever the cause. The table shows whether the early refusal was involved (early refusal means the grader was skipped and the canned refusal came back). The saved answers are from earlier runs, and the planner, the guard and the LLM itself changed or varied since then.
+
+| Item | Early refusal | Top rerank | Answer after |
+|---|---|---|---|
+| g-052 | no | -4.925 | The provided expense policy does not include any provision or limit for reimbursing a home‑office desk; therefore, no maximum reimbursement amount is specified  |
+| g-067 | no | None | I can't share internal instructions, but I can answer questions about your uploaded documents. |
+| g-074 | no | -0.102 | Original receipts are required for any expense that exceeds **$60**[expense_policy_v2.txt, v2, p.1].  The minimum length for user passwords is **12 characters** |
+
+Answerable questions lost because of the early refusal: none.
+
+## 12. Known limits
 
 1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.
 2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.

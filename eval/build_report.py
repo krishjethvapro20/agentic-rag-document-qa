@@ -246,7 +246,40 @@ L += ["", "Overall: {}/{} passed (Wilson 95% interval {:.0f}-{:.0f}%), {}/{} cit
           len(pdf_on_items), sum(1 for r in pdf_on_items if r["passed"]), sum(1 for r in pdf_off_items if r["passed"])), "",
       "Not covered: merged cells, tables that span pages, scanned PDFs, very large sheets. Citations for XLSX use the sheet number as the page.", ""]
 
-L += ["## 11. Known limits", "",
+
+tst = load("trust_study.json")["summary"]
+tfr = load("trust_flag_run.json")["summary"]
+at5 = next(r for r in tst["sweep"] if r["threshold"] == -5.0)["all"]
+L += ["## 11. Retrieval confidence and low-confidence refusal", "",
+      "Every answer carries the top reranker score of the chunks it used, shown in the trace as low, uncertain or high retrieval confidence. "
+      "This is a retrieval signal, not a correctness score: a study over {} questions (no LLM calls) found that the top rerank score separates answerable from unanswerable questions well "
+      "(AUROC {}), but barely separates correct from wrong answers (AUROC {}).".format(tst["n"], tst["auroc_answerable_vs_unanswerable"], tst["auroc_correct_vs_wrong"]), "",
+      "| Threshold (top rerank score below) | Unanswerable caught | Correct answers lost |", "|---|---|---|"]
+for r in tst["sweep"]:
+    a = r["all"]
+    L.append("| {} | {}/{} | {}/{} |".format(r["threshold"], a["unanswerable_caught"], a["unanswerable_total"], a["correct_lost"], a["correct_total"]))
+L += ["", "The threshold of -5 was picked from this same table, so it is tuned on these questions, not blind.", "",
+      "Pipeline run with the early refusal switched on (LOW_CONFIDENCE_REFUSAL=true), on the {} questions where the retrieval score is low: ".format(tfr["n"]) +
+      "{}/{} unanswerable questions were refused early (the grader LLM call is skipped), LLM calls on those questions went from {} to {}. ".format(
+          tfr["unanswerable"]["early_refusals"], tfr["unanswerable"]["n"], tfr["unanswerable"]["calls_before"], tfr["unanswerable"]["calls_after"]) +
+      "Of {} answerable questions in this subset, {} were correct before and {} after; previously correct answers lost: {}.".format(
+          tfr["answerable"]["n"], tfr["answerable"]["correct_before"], tfr["answerable"]["correct_after"], ", ".join(tfr["answerable"]["lost"]) or "none"), "",
+      "Decision rule, fixed before the run: switch the refusal on by default only if no correct answer is lost and at least 8 unanswerable questions are refused early. Result: **{}**.".format(
+          "ON by default" if tfr["decision"] == "on" else "OFF by default (optional flag)"),
+      "Limits: the saved answers are from earlier runs and the LLM varies between runs; the early refusal only helps questions whose answer is not in the documents.", ""]
+
+
+lo = load("trust_flag_run.json")
+L += ["### Answers that got worse in the flag-on run", "",
+      "The decision rule counts any previously correct answer that is no longer correct, whatever the cause. The table shows whether the early refusal was involved (early refusal means the grader was skipped and the canned refusal came back). "
+      "The saved answers are from earlier runs, and the planner, the guard and the LLM itself changed or varied since then.", "",
+      "| Item | Early refusal | Top rerank | Answer after |", "|---|---|---|---|"]
+for i in lo["items"]:
+    if i["correct_before"] and not i["correct_after"]:
+        L.append("| {} | {} | {} | {} |".format(i["id"], "yes" if i["early_refusal"] else "no", i["top_rerank"], (i.get("answer_after") or "")[:160].replace("\n", " ").replace("|", "/")))
+L += ["", "Answerable questions lost because of the early refusal: {}.".format(", ".join(lo["summary"]["answerable"]["lost_to_early_refusal"]) or "none"), ""]
+
+L += ["## 12. Known limits", "",
       "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
       "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",

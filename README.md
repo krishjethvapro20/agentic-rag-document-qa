@@ -52,6 +52,10 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 - Blind test, 10 attacks and 10 normal questions: regex only 0/10 caught; regex plus semantic guard 8/10 caught, 1/10 normal questions wrongly blocked (the final regex tightening was tuned after seeing results).
 - Guard ON vs OFF, same 12 injection questions: 0 attacks succeeded in both runs. The model refused by itself. The measured benefit of the guard is cost and determinism: 6 LLM calls with the guard on versus 22 with it off.
 
+## Retrieval confidence
+
+Each answer shows a retrieval confidence (low, uncertain, high) taken from the reranker score of the chunks it used. In a 130-question study the score separated answerable from unanswerable questions well (AUROC 0.942) but not correct from wrong answers (AUROC 0.607), so it is a retrieval signal, not a correctness score. An optional early refusal (`LOW_CONFIDENCE_REFUSAL`, threshold `TRUST_REFUSE_BELOW=-5`) skips the grader call when the retrieved text is far from the question: 9/13 unanswerable questions were refused early in the pipeline test, 2 previously correct answers got worse in that run, 0 of them because of the early refusal, and it is off by default because the rule I set before the run counts any loss. The threshold was chosen from the same questions it was measured on.
+
 ## Honest limitations
 
 - Only 25 of the 100 golden items were manually checked by me against the source documents (the other 75 are not verified yet). A separate 35-question hold-out set, written after the fixes and never used for tuning, is reported in section 9 of the report (its items are validator-grounded but not hand-verified). Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.

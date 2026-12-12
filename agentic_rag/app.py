@@ -216,6 +216,9 @@ def format_trace_markdown(trace: Dict[str, Any]) -> str:
     lines.append(f"- **Self-Correction Retry:** {retry_label}")
     lines.append(f"- **Logical LLM Calls:** `{llm_calls}`")
     lines.append(f"- **Context Sufficient:** `{not insufficient}`")
+    trust = trace.get("trust") or {}
+    if trust.get("level") and trust.get("level") != "unknown":
+        lines.append(f"- **Retrieval confidence:** `{trust['level']}` (top rerank score {trust.get('top_rerank')})")
 
     # Sources Used
     if sources:
