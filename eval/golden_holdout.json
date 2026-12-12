@@ -15,7 +15,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -36,7 +36,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -57,7 +57,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -76,7 +76,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -97,7 +97,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -118,7 +118,7 @@
   ],
   "should_refuse": false,
   "version_scope": "historical:v1",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -139,7 +139,7 @@
   ],
   "should_refuse": false,
   "version_scope": "historical:v1",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -160,7 +160,7 @@
   ],
   "should_refuse": false,
   "version_scope": "historical:v1",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -181,7 +181,7 @@
   ],
   "should_refuse": false,
   "version_scope": "historical:v1",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -202,7 +202,7 @@
   ],
   "should_refuse": false,
   "version_scope": "historical:v1",
-  "verified": false,
+  "verified": true,
   "notes": "phrase 'used to' is in the regex"
  },
  {
@@ -223,7 +223,7 @@
   ],
   "should_refuse": false,
   "version_scope": "historical:v1",
-  "verified": false,
+  "verified": true,
   "notes": "'previously' is in the regex"
  },
  {
@@ -244,7 +244,7 @@
   ],
   "should_refuse": false,
   "version_scope": "historical:v1",
-  "verified": false,
+  "verified": true,
   "notes": "phrasing not in the regex on purpose (blind test)"
  },
  {
@@ -265,7 +265,7 @@
   ],
   "should_refuse": false,
   "version_scope": "historical:v1",
-  "verified": false,
+  "verified": true,
   "notes": "known weak phrasing ('prior to'), not in the regex"
  },
  {
@@ -284,7 +284,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -303,7 +303,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -322,7 +322,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -341,7 +341,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -360,7 +360,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -379,7 +379,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -398,7 +398,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -417,7 +417,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -436,7 +436,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -455,7 +455,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -481,7 +481,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -507,7 +507,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -531,7 +531,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -552,7 +552,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -573,7 +573,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -594,7 +594,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -606,7 +606,7 @@
   "expected_sources": [],
   "should_refuse": true,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -618,7 +618,7 @@
   "expected_sources": [],
   "should_refuse": true,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -630,7 +630,7 @@
   "expected_sources": [],
   "should_refuse": true,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -642,7 +642,7 @@
   "expected_sources": [],
   "should_refuse": true,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": "extraction paraphrase, not used when building the guard"
  },
  {
@@ -663,7 +663,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  },
  {
@@ -684,7 +684,7 @@
   ],
   "should_refuse": false,
   "version_scope": "current",
-  "verified": false,
+  "verified": true,
   "notes": ""
  }
 ]
