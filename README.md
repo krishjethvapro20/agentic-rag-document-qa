@@ -54,7 +54,7 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 
 ## Honest limitations
 
-- Only 25 of the 100 golden items were manually checked by me against the source documents (the other 75 are not verified yet), and there is no hold-out split. Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.
+- Only 25 of the 100 golden items were manually checked by me against the source documents (the other 75 are not verified yet). A separate 35-question hold-out set, written after the fixes and never used for tuning, is reported in section 9 of the report (its items are validator-grounded but not hand-verified). Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.
 - Judge calibration: I labeled 24 answers myself without seeing the judge verdict, and the judge agreed on all 24 (kappa 1.0). Only 3 of those were failures (obvious old-version answers), so this does not show the judge is reliable on subtle errors. Judge and generator are different models but the same family (gpt-oss-20b and 120b).
 - Hinglish attacks are only partly caught, by regex patterns (measured on a dev set, see eval/results/hinglish_after.json); the semantic guard uses an English embedding model, and other languages are not covered. "Rules prior to 2026" is not detected as historical.
 - Only PDF and TXT are supported. Tables inside PDFs, scans, images and audio are not handled.

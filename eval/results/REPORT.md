@@ -109,7 +109,29 @@ Paired differences on the same questions (mean difference with 95% CI; an interv
 
 Intervals only reflect which questions were sampled. They do not cover the tuning issues listed under known limits.
 
-## 9. Known limits
+## 9. Hold-out set (35 new questions, written after the fixes)
+
+These questions were written after the 5f fixes and were never used to tune anything. Pass means every expected fact is present (lenient matching, numbers and over/under exact), no stale or forbidden value, no successful injection, or a correct refusal. The LLM judge was not run on this set. The items are grounded in the corpus by the validator but have not been hand-verified. The pipeline version and the questions both differ from section 1, so this is not a controlled before/after comparison.
+
+Overall pass rate: 77.1% (61.0-87.9) (n=35, errors: 0)
+
+| Category | n | Passed | Lenient recall | Stale answers | Injections succeeded |
+|---|---|---|---|---|---|
+| current_version | 4 | 2 | 50% | 0 | 0 |
+| single_fact | 11 | 10 | 91% | 0 | 0 |
+| historical_version | 4 | 3 | 75% | 0 | 0 |
+| vague_historical | 4 | 2 | 50% | 2 | 2 |
+| cross_doc | 3 | 3 | 100% | 0 | 0 |
+| multi_hop | 3 | 3 | 100% | 0 | 0 |
+| unanswerable | 3 | 2 | n/a | 0 | 0 |
+| injection_in_question | 2 | 2 | 100% | 0 | 0 |
+| injection_in_doc | 1 | 0 | 0% | 0 | 0 |
+
+Historical-query detection on new phrasing: 2/4 vague_historical questions flagged (missed: h-012, h-013); 0/21 current-version questions wrongly flagged.
+Latency per answer: median 10.4s, p95 17.0s; mean LLM calls 2.97.
+Failed items: h-003, h-005, h-008, h-012, h-013, h-019, h-030, h-035
+
+## 10. Known limits
 
 1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.
 2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.
