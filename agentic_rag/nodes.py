@@ -17,6 +17,7 @@ from langchain_core.messages import AIMessage
 from langgraph.types import Send
 
 from agentic_rag.semantic_guard import is_semantic_extraction_attempt
+from agentic_rag.pii import redact_pii, is_pii_redaction_enabled
 from agentic_rag.config import (
     CHILD_TOP_K,
     MAX_RETRIES,
@@ -826,6 +827,10 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
             node_name="generate_node",
         )
         answer_text = verify_citations(response.content.strip(), relevant_parents)
+        if is_pii_redaction_enabled():
+            answer_text, pii_counts = redact_pii(answer_text)
+            if sum(pii_counts.values()):
+                logger.info(f"[generate_node] PII redacted in answer: {pii_counts}")
         # Append version conflict note if any
         if version_conflicts:
             answer_text = f"{answer_text}\n\nNote: {len(version_conflicts)} version conflict(s) resolved (kept latest version per document family)."

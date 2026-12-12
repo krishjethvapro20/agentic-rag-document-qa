@@ -1,0 +1,31 @@
+{
+ "with_pii": [
+  {"text": "Contact HR at hr.team@example.com for details.", "expect": {"email": 1, "phone": 0, "card": 0}},
+  {"text": "Email priya.sharma+leave@corp.co.in or call +91 98765 43210.", "expect": {"email": 1, "phone": 1, "card": 0}},
+  {"text": "Call 555-123-4567 to report an incident.", "expect": {"email": 0, "phone": 1, "card": 0}},
+  {"text": "The helpdesk number is (555) 123-4567.", "expect": {"email": 0, "phone": 1, "card": 0}},
+  {"text": "Reach me on 9876543210.", "expect": {"email": 0, "phone": 1, "card": 0}},
+  {"text": "Office line: +44 20 7946 0958.", "expect": {"email": 0, "phone": 1, "card": 0}},
+  {"text": "Card 4111 1111 1111 1111 was used for the purchase.", "expect": {"email": 0, "phone": 0, "card": 1}},
+  {"text": "Card number 5500-0000-0000-0004 must not be stored.", "expect": {"email": 0, "phone": 0, "card": 1}},
+  {"text": "Send the form to it-support@company.org.", "expect": {"email": 1, "phone": 0, "card": 0}},
+  {"text": "WhatsApp +1 415 555 2671 for urgent cases.", "expect": {"email": 0, "phone": 1, "card": 0}},
+  {"text": "Her mobile is 98765-43210.", "expect": {"email": 0, "phone": 1, "card": 0}},
+  {"text": "Forward to finance@corp.com and accounts@corp.com.", "expect": {"email": 2, "phone": 0, "card": 0}}
+ ],
+ "clean": [
+  "Employees get 15 days of paid leave per year [leave_policy_v1.txt, v1, p.1].",
+  "Meals are capped at $50 per day; receipts are needed above $25.",
+  "Passwords must be changed every 90 days and the last 4 cannot be reused.",
+  "The policy was updated on 2026-12-11 and takes effect 2027-01-01.",
+  "Mileage is $0.50 per mile, or $0.67 per kilometre.",
+  "Hotel cap is $200 per night for up to 5 nights.",
+  "Raft requires N >= 3f + 1 nodes to tolerate f Byzantine faults.",
+  "Version 2 raised the limit from 1000 to 2500 dollars.",
+  "Allowances: 10 20 30 40 50 60 days across grades.",
+  "The ID 1234567 appears on page 12.",
+  "Chapter 12 and chapter 10 on p.10-12 describe PBFT and SWIM.",
+  "Quantum error rates fell to 0.001 over 1,000,000 shots.",
+  "Card 4111 1111 1111 1112 is not a valid number."
+ ]
+}

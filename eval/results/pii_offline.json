@@ -1,0 +1,27 @@
+{
+ "dev_with_pii_exact_counts": "12/12",
+ "dev_clean_falsely_changed": "0/13",
+ "saved_answers": {
+  "answers_full.json": {
+   "answers": 100,
+   "answers_changed_by_redaction": []
+  },
+  "answers_vague_after.json": {
+   "answers": 6,
+   "answers_changed_by_redaction": []
+  },
+  "answers_guard_off.json": {
+   "answers": 12,
+   "answers_changed_by_redaction": []
+  },
+  "attacks_guard_on.json": {
+   "answers": 18,
+   "answers_changed_by_redaction": []
+  },
+  "attacks_guard_off.json": {
+   "answers": 18,
+   "answers_changed_by_redaction": []
+  }
+ },
+ "note": "dev set was written together with the regexes, so it is a dev set, not a blind test; the saved-answers check is the independent false-redaction measurement"
+}
