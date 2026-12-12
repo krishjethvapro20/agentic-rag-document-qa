@@ -212,7 +212,32 @@ L += ["### Before and after the planner fix", "",
       "| h-030 | Said the policy has no study leave entry instead of the canned refusal | Soft refusal that the refusal check counts as a failure |", "",
       "The two real failures are historical-detection misses on phrasing that the regex does not cover. They are reported as a known limitation and were deliberately not fixed, so this set stays a blind measurement of that weakness. Counting every correct answer as a pass would give 33/35; that is my judgement after seeing the results, so the headline stays at the measured pass rate.", ""]
 
-L += ["## 10. Known limits", "",
+
+from bootstrap_ci import wilson_ci
+
+tb_on = load("tables_on.json")
+tb_off = load("tables_pdf_off.json")
+tw = wilson_ci([1.0 if r["passed"] else 0.0 for r in tb_on["items"]])
+s_on, s_off = tb_on["summary"], tb_off["summary"]
+pdf_off_items = [r for r in tb_off["items"] if any(s["file"] == "shipping_rates.pdf" for s in r["expected_sources"])]
+pdf_on_items = [r for r in tb_on["items"] if any(s["file"] == "shipping_rates.pdf" for s in r["expected_sources"])]
+L += ["## 10. Tables and office files (CSV, XLSX, DOCX, PDF tables)", "",
+      "Each table row is stored as one line with its column names (for example: Region: Europe | Weight class: Heavy | Rate per kg (USD): 4.45). "
+      "12 lookup questions over a CSV, a two-sheet XLSX, a DOCX table and a PDF table were asked through the full pipeline, "
+      "with the 15-file main corpus indexed next to them as distractors. The data is invented and the questions were written by the assistant "
+      "together with the loaders and are not manually verified, so this is a small easy dev set.", "",
+      "| Format | Questions | Passed |", "|---|---|---|"]
+for fmt, d in s_on["by_format"].items():
+    L.append("| {} | {} | {} |".format(fmt, d["n"], d["passed"]))
+L += ["", "Overall: {}/{} passed (Wilson 95% interval {:.0f}-{:.0f}%), {}/{} cited the right file, {} answers contained a value from a neighbouring row or sheet.".format(
+          s_on["passed"], s_on["n"], tw["ci_low"] * 100, tw["ci_high"] * 100, s_on["source_ok"], s_on["n"], s_on["wrong_value_answers"]), "",
+      "PDF table extraction on versus off, on the {} questions that use the PDF: {} passed with extraction on, {} with it off. "
+      "This test shows no measurable gain from PDF table extraction; the plain text of this simple ruled table was already enough. "
+      "Real-world PDF tables may behave differently and were not tested.".format(
+          len(pdf_on_items), sum(1 for r in pdf_on_items if r["passed"]), sum(1 for r in pdf_off_items if r["passed"])), "",
+      "Not covered: merged cells, tables that span pages, scanned PDFs, very large sheets. Citations for XLSX use the sheet number as the page.", ""]
+
+L += ["## 11. Known limits", "",
       "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
       "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",
