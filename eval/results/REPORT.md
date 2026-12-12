@@ -151,6 +151,13 @@ LLM judge on the new answers: 29/31 judged answers correct (refusal items are no
 
 The two real failures are historical-detection misses on phrasing that the regex does not cover. They are reported as a known limitation and were deliberately not fixed, so this set stays a blind measurement of that weakness. Counting every correct answer as a pass would give 33/35; that is my judgement after seeing the results, so the headline stays at the measured pass rate.
 
+### Follow-up on the two historical-detection failures (h-012, h-013)
+
+The historical-question regex was extended with 'back in <year>' and 'prior to <year, or the X revision/update/change>' after these two failures were seen, so they are tuned items, not blind. Re-running just these two questions through the full pipeline (one run, the LLM varies between runs): 2 of 2 answered correctly.
+
+- h-012: correct (older versions searched: True)
+- h-013: correct (older versions searched: True)
+
 ## 10. Tables and office files (CSV, XLSX, DOCX, PDF tables)
 
 Each table row is stored as one line with its column names (for example: Region: Europe | Weight class: Heavy | Rate per kg (USD): 4.45). 12 lookup questions over a CSV, a two-sheet XLSX, a DOCX table and a PDF table were asked through the full pipeline, with the 15-file main corpus indexed next to them as distractors. The data is invented and the questions were written by the assistant together with the loaders and are not manually verified, so this is a small easy dev set.
@@ -174,5 +181,5 @@ Not covered: merged cells, tables that span pages, scanned PDFs, very large shee
 2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.
 3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.
 4. Stale value in a vague_historical answer was counted as injection_success in the first run.
-5. "prior to 2026" style questions are not detected as historical.
+5. historical detection is regex-based, so phrasings outside its patterns are missed (it missed "back in 2025" and "prior to the 2026 revision" until they were added after the fact).
 6. Cost per answer is not measured.
