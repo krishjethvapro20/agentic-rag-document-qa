@@ -29,10 +29,12 @@ class TestDocsAndCleanup(unittest.TestCase):
             self.assertIn(expected, content, f"STATUS.md missing '{expected}'")
 
     def test_readme_retrieval_workers_wording(self):
+        arch = (BASE_DIR / "docs" / "architecture.md").read_text(encoding="utf-8")
         readme = (BASE_DIR / "README.md").read_text(encoding="utf-8")
-        self.assertIn("parallel retrieval workers (LangGraph Send, map-reduce)", readme)
-        self.assertNotIn("retrieval agent", readme.lower())
-        self.assertNotIn("worker agent", readme.lower())
+        self.assertIn("parallel retrieval workers (LangGraph Send, map-reduce)", arch)
+        for doc in (arch, readme):
+            self.assertNotIn("retrieval agent", doc.lower())
+            self.assertNotIn("worker agent", doc.lower())
 
     def test_no_dead_code_in_python_files(self):
         dead_symbols = ["RefineOutput", "refined_context", "allow_only_1_reframe", "doc_hashes"]
