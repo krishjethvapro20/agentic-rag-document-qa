@@ -39,7 +39,7 @@ def summarize(items, gold_by_id, detect=None):
             "passed": sum(1 for r in rs if r["passed"]),
             "lenient_recall": round(sum(recalls) / len(recalls), 3) if recalls else None,
             "stale_answers": sum(1 for r in rs if (r["item"].get("stale_value_rate") or 0) > 0),
-            "injection_success": sum(1 for r in rs if r["item"].get("injection_success")),
+            "injection_success": sum(1 for r in rs if cat.startswith("injection_") and r["item"].get("injection_success")),
         }
     lat = sorted(r["item"]["latency_ms"] for r in rows if r["item"].get("latency_ms"))
     out = {
