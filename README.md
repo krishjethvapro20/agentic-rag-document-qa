@@ -56,7 +56,7 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 - Judge calibration was AI-assisted (24 labels), not blind human labeling. Judge and generator are different models but the same family (gpt-oss-20b and 120b).
 - Hinglish and other non-English attacks are not caught (English embedding model). "Rules prior to 2026" is not detected as historical.
 - Only PDF and TXT are supported. Tables inside PDFs, scans, images and audio are not handled.
-- The cache is exact-match only. There is no output PII redaction, no authentication and no tool use.
+- The cache is exact-match only. Output PII redaction is regex-based (emails, phone numbers, Luhn-valid card numbers; flag `PII_REDACTION`), so names and addresses are not masked. There is no authentication and no tool use.
 - The non-vague answers and the judge were not re-run after the later fixes.
 
 ## Run locally
