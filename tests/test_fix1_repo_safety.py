@@ -51,11 +51,13 @@ class TestRepoSafety(unittest.TestCase):
         self.assertEqual(res_log.stdout.strip(), "", ".env must never appear in git commit history")
 
     def test_code_references_updated(self):
-        for rel_path in ["tests/test_full_flow.py", "eval.py", "README.md"]:
+        for rel_path in ["tests/test_full_flow.py", "eval.py", "docs/architecture.md"]:
             content = (BASE_DIR / rel_path).read_text(encoding="utf-8")
             self.assertNotIn("data/sample_docs", content, f"{rel_path} still references data/sample_docs")
             self.assertNotIn('"data" / "sample_docs"', content, f"{rel_path} still references data / sample_docs")
             self.assertIn("sample_docs", content, f"{rel_path} should reference sample_docs")
+        readme = (BASE_DIR / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("data/sample_docs", readme, "README.md still references data/sample_docs")
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ class TestSetupAndTestsConsistency(unittest.TestCase):
         self.assertNotIn(r".\venv\Scripts\Activate.ps1", readme)
 
     def test_smoke_test_scenarios_match_readme(self):
-        readme = (BASE_DIR / "README.md").read_text(encoding="utf-8")
+        readme = (BASE_DIR / "docs" / "architecture.md").read_text(encoding="utf-8")
         smoke = (BASE_DIR / "tests" / "test_full_flow.py").read_text(encoding="utf-8")
 
         # Both README and test_full_flow.py should explicitly list the 4 scenarios
