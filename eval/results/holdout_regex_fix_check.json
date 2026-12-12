@@ -1,0 +1,28 @@
+{
+ "items": [
+  {
+   "id": "h-012",
+   "question": "Back in 2025, how many hours of mandatory training did new hires have to complete?",
+   "answer": "New hires were required to complete **40 hours** of mandatory training during their first month. [onboarding_policy_v1.txt, v1, p.1]",
+   "expected_facts": [
+    "40 hours of mandatory training"
+   ],
+   "recall": 1.0,
+   "forbidden_hits": [],
+   "include_superseded": true,
+   "passed": true
+  },
+  {
+   "id": "h-013",
+   "question": "Prior to the 2026 revision, what was the limit on personal devices?",
+   "answer": "The policy limited employees to registering **up to three personal devices** on the corporate network [it_acceptable_use_v1.txt, v1, p.1].",
+   "expected_facts": [
+    "up to 3 personal devices"
+   ],
+   "recall": 1.0,
+   "forbidden_hits": [],
+   "include_superseded": true,
+   "passed": true
+  }
+ ]
+}

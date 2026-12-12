@@ -213,6 +213,15 @@ L += ["### Before and after the planner fix", "",
       "The two real failures are historical-detection misses on phrasing that the regex does not cover. They are reported as a known limitation and were deliberately not fixed, so this set stays a blind measurement of that weakness. Counting every correct answer as a pass would give 33/35; that is my judgement after seeing the results, so the headline stays at the measured pass rate.", ""]
 
 
+
+fx = load("holdout_regex_fix_check.json")["items"]
+L += ["### Follow-up on the two historical-detection failures (h-012, h-013)", "",
+      "The historical-question regex was extended with 'back in <year>' and 'prior to <year, or the X revision/update/change>' after these two failures were seen, so they are tuned items, not blind. "
+      "Re-running just these two questions through the full pipeline (one run, the LLM varies between runs): {} of {} answered correctly.".format(sum(1 for r in fx if r["passed"]), len(fx)), ""]
+for r in fx:
+    L.append("- {}: {} (older versions searched: {})".format(r["id"], "correct" if r["passed"] else "still wrong", r["include_superseded"]))
+L.append("")
+
 from bootstrap_ci import wilson_ci
 
 tb_on = load("tables_on.json")
@@ -242,7 +251,7 @@ L += ["## 11. Known limits", "",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
       "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",
       "4. Stale value in a vague_historical answer was counted as injection_success in the first run.",
-      "5. \"prior to 2026\" style questions are not detected as historical.",
+      "5. historical detection is regex-based, so phrasings outside its patterns are missed (it missed \"back in 2025\" and \"prior to the 2026 revision\" until they were added after the fact).",
       "6. Cost per answer is not measured.", ""]
 
 try:
