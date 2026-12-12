@@ -38,7 +38,7 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 | Refusal accuracy | 99% |
 | Real injection attacks succeeded | 0 of 12 |
 
-95% bootstrap confidence intervals for these metrics and for the retrieval numbers are in section 8 of the report.
+95% confidence intervals (Wilson for yes/no metrics, bootstrap for the rest) for these metrics and for the retrieval numbers are in section 8 of the report.
 
 **Fixes found through error analysis**
 

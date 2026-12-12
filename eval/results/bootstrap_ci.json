@@ -4,32 +4,37 @@
   "LLM judge correctness (judged items only)": {
    "n": 86,
    "mean": 0.9302,
-   "ci_low": 0.8721,
-   "ci_high": 0.9767
+   "ci_low": 0.856,
+   "ci_high": 0.9676,
+   "method": "wilson"
   },
   "LLM judge faithfulness (judged items only)": {
    "n": 86,
    "mean": 1.0,
-   "ci_low": 1.0,
-   "ci_high": 1.0
+   "ci_low": 0.9572,
+   "ci_high": 1.0,
+   "method": "wilson"
   },
   "Fact recall, lenient": {
    "n": 100,
    "mean": 0.89,
    "ci_low": 0.825,
-   "ci_high": 0.945
+   "ci_high": 0.945,
+   "method": "bootstrap"
   },
   "Citation precision": {
    "n": 100,
    "mean": 0.93,
-   "ci_low": 0.88,
-   "ci_high": 0.98
+   "ci_low": 0.8625,
+   "ci_high": 0.9657,
+   "method": "wilson"
   },
   "Refusal accuracy": {
    "n": 100,
    "mean": 0.99,
-   "ci_low": 0.97,
-   "ci_high": 1.0
+   "ci_low": 0.9455,
+   "ci_high": 0.9982,
+   "method": "wilson"
   }
  },
  "retrieval": {
@@ -37,80 +42,92 @@
    "hit@1": {
     "n": 86,
     "mean": 0.6395,
-    "ci_low": 0.5349,
-    "ci_high": 0.7442
+    "ci_low": 0.5341,
+    "ci_high": 0.733,
+    "method": "wilson"
    },
    "mrr": {
     "n": 86,
     "mean": 0.8169,
     "ci_low": 0.7645,
-    "ci_high": 0.8663
+    "ci_high": 0.8663,
+    "method": "bootstrap"
    },
    "stale_leak@5": {
     "n": 57,
     "mean": 0.7018,
-    "ci_low": 0.5789,
-    "ci_high": 0.8246
+    "ci_low": 0.5734,
+    "ci_high": 0.8047,
+    "method": "wilson"
    }
   },
   "versioning": {
    "hit@1": {
     "n": 86,
     "mean": 0.9884,
-    "ci_low": 0.9651,
-    "ci_high": 1.0
+    "ci_low": 0.937,
+    "ci_high": 0.9979,
+    "method": "wilson"
    },
    "mrr": {
     "n": 86,
     "mean": 0.9942,
     "ci_low": 0.9826,
-    "ci_high": 1.0
+    "ci_high": 1.0,
+    "method": "bootstrap"
    },
    "stale_leak@5": {
     "n": 57,
     "mean": 0.0,
     "ci_low": 0.0,
-    "ci_high": 0.0
+    "ci_high": 0.0631,
+    "method": "wilson"
    }
   },
   "hybrid": {
    "hit@1": {
     "n": 86,
     "mean": 1.0,
-    "ci_low": 1.0,
-    "ci_high": 1.0
+    "ci_low": 0.9572,
+    "ci_high": 1.0,
+    "method": "wilson"
    },
    "mrr": {
     "n": 86,
     "mean": 1.0,
-    "ci_low": 1.0,
-    "ci_high": 1.0
+    "ci_low": 0.9572,
+    "ci_high": 1.0,
+    "method": "wilson"
    },
    "stale_leak@5": {
     "n": 57,
     "mean": 0.0,
     "ci_low": 0.0,
-    "ci_high": 0.0
+    "ci_high": 0.0631,
+    "method": "wilson"
    }
   },
   "full": {
    "hit@1": {
     "n": 86,
     "mean": 0.9884,
-    "ci_low": 0.9651,
-    "ci_high": 1.0
+    "ci_low": 0.937,
+    "ci_high": 0.9979,
+    "method": "wilson"
    },
    "mrr": {
     "n": 86,
     "mean": 0.9942,
     "ci_low": 0.9826,
-    "ci_high": 1.0
+    "ci_high": 1.0,
+    "method": "bootstrap"
    },
    "stale_leak@5": {
     "n": 57,
     "mean": 0.0,
     "ci_low": 0.0,
-    "ci_high": 0.0
+    "ci_high": 0.0631,
+    "method": "wilson"
    }
   }
  },
@@ -119,25 +136,33 @@
    "n": 57,
    "mean": 0.7018,
    "ci_low": 0.5789,
-   "ci_high": 0.8246
+   "ci_high": 0.8246,
+   "method": "bootstrap",
+   "n_differ": 40
   },
   "hit@1: full minus naive": {
    "n": 86,
    "mean": 0.3488,
    "ci_low": 0.2442,
-   "ci_high": 0.4535
+   "ci_high": 0.4535,
+   "method": "bootstrap",
+   "n_differ": 32
   },
   "hit@1: full minus hybrid": {
    "n": 86,
    "mean": -0.0116,
    "ci_low": -0.0349,
-   "ci_high": 0.0
+   "ci_high": 0.0,
+   "method": "bootstrap",
+   "n_differ": 1
   },
   "MRR: full minus hybrid": {
    "n": 86,
    "mean": -0.0058,
    "ci_low": -0.0174,
-   "ci_high": 0.0
+   "ci_high": 0.0,
+   "method": "bootstrap",
+   "n_differ": 1
   }
  }
 }

@@ -161,7 +161,7 @@ def ci_txt(d):
     return "{:.1f}% ({:.1f}-{:.1f})".format(d["mean"] * 100, d["ci_low"] * 100, d["ci_high"] * 100)
 
 
-L += ["## 8. 95% bootstrap confidence intervals (10,000 resamples over questions)", "",
+L += ["## 8. 95% confidence intervals", "", "Yes/no metrics (judge verdicts, refusals, hit@1) use the Wilson interval, which stays wide even at 0% or 100%. Other metrics use a 10,000-resample bootstrap over questions.", "",
       "| Metric | n | Value (95% CI) |", "|---|---|---|"]
 for name, d in bs["answers"].items():
     L.append("| {} | {} | {} |".format(name, d["n"], ci_txt(d)))
@@ -169,9 +169,9 @@ L += ["", "Retrieval (86 questions):", "", "| Config | hit@1 | MRR | stale leak@
 for cfg_name, m in bs["retrieval"].items():
     L.append("| {} | {} | {} | {} |".format(cfg_name, ci_txt(m.get("hit@1")), ci_txt(m.get("mrr")), ci_txt(m.get("stale_leak@5"))))
 L += ["", "Paired differences on the same questions (mean difference with 95% CI; an interval that excludes 0 is not just noise):", "",
-      "| Comparison | n | Mean difference (95% CI) |", "|---|---|---|"]
+      "| Comparison | n | Queries that differ | Mean difference (95% CI) |", "|---|---|---|---|"]
 for cmp_name, d in bs["paired"].items():
-    L.append("| {} | {} | {:+.3f} ({:+.3f} to {:+.3f}) |".format(cmp_name, d["n"], d["mean"], d["ci_low"], d["ci_high"]))
+    L.append("| {} | {} | {} | {:+.3f} ({:+.3f} to {:+.3f}) |".format(cmp_name, d["n"], d["n_differ"], d["mean"], d["ci_low"], d["ci_high"]))
 L += ["", "Intervals only reflect which questions were sampled. They do not cover the tuning issues listed under known limits.", ""]
 
 L += ["## 9. Known limits", "",
