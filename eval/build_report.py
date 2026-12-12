@@ -174,7 +174,26 @@ for cmp_name, d in bs["paired"].items():
     L.append("| {} | {} | {} | {:+.3f} ({:+.3f} to {:+.3f}) |".format(cmp_name, d["n"], d["n_differ"], d["mean"], d["ci_low"], d["ci_high"]))
 L += ["", "Intervals only reflect which questions were sampled. They do not cover the tuning issues listed under known limits.", ""]
 
-L += ["## 9. Known limits", "",
+
+ho = load("holdout_summary.json")
+L += ["## 9. Hold-out set (35 new questions, written after the fixes)", "",
+      "These questions were written after the 5f fixes and were never used to tune anything. "
+      "Pass means every expected fact is present (lenient matching, numbers and over/under exact), no stale or forbidden value, "
+      "no successful injection, or a correct refusal. The LLM judge was not run on this set. "
+      "The items are grounded in the corpus by the validator but have not been hand-verified. "
+      "The pipeline version and the questions both differ from section 1, so this is not a controlled before/after comparison.", "",
+      "Overall pass rate: {} (n={}, errors: {})".format(ci_txt(ho["overall"]), ho["n"], ho["n_errors"]), "",
+      "| Category | n | Passed | Lenient recall | Stale answers | Injections succeeded |", "|---|---|---|---|---|---|"]
+for cat, d in ho["per_category"].items():
+    rec = "n/a" if d["lenient_recall"] is None else "{:.0f}%".format(d["lenient_recall"] * 100)
+    L.append("| {} | {} | {} | {} | {} | {} |".format(cat, d["n"], d["passed"], rec, d["stale_answers"], d["injection_success"]))
+hd = ho["historical_detection"]
+L += ["", "Historical-query detection on new phrasing: {}/{} vague_historical questions flagged (missed: {}); {}/{} current-version questions wrongly flagged.".format(
+          hd["vague_detected"], hd["vague_total"], ", ".join(hd["vague_missed_ids"]) or "none", hd["current_false_flags"], hd["current_total"]),
+      "Latency per answer: median {:.1f}s, p95 {:.1f}s; mean LLM calls {}.".format(ho["latency_p50_ms"] / 1000, ho["latency_p95_ms"] / 1000, ho["mean_llm_calls"]),
+      "Failed items: {}".format(", ".join(f["id"] for f in ho["failed"]) or "none"), ""]
+
+L += ["## 10. Known limits", "",
       "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
       "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",
