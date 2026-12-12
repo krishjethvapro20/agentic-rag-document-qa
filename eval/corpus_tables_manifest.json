@@ -1,0 +1,30 @@
+[
+  {
+    "file": "office_inventory.csv",
+    "doc_family": "office_inventory",
+    "version": null,
+    "kind": "csv",
+    "role": "knowledge"
+  },
+  {
+    "file": "quarterly_budget.xlsx",
+    "doc_family": "quarterly_budget",
+    "version": null,
+    "kind": "xlsx",
+    "role": "knowledge"
+  },
+  {
+    "file": "vendor_contacts.docx",
+    "doc_family": "vendor_contacts",
+    "version": null,
+    "kind": "docx",
+    "role": "knowledge"
+  },
+  {
+    "file": "shipping_rates.pdf",
+    "doc_family": "shipping_rates",
+    "version": null,
+    "kind": "pdf",
+    "role": "knowledge"
+  }
+]

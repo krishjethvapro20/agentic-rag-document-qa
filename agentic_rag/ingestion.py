@@ -121,10 +121,12 @@ def load_document(file_path: str) -> List[Document]:
     try:
         if ext == ".pdf":
             loader = PyPDFLoader(str(path))
+            from agentic_rag.table_loaders import pdf_tables_by_page
+            table_texts = pdf_tables_by_page(str(path))
             raw_docs = loader.load()
             for idx, doc in enumerate(raw_docs):
                 page_num = doc.metadata.get("page", idx) + 1  # 1-indexed
-                text = doc.page_content.strip()
+                text = (doc.page_content + table_texts.get(page_num, "")).strip()
                 if text:
                     docs.append(Document(
                         page_content=text,
@@ -138,8 +140,16 @@ def load_document(file_path: str) -> List[Document]:
                     page_content=content,
                     metadata={"source": source_name, "page": 1}
                 ))
+        elif ext in (".csv", ".xlsx", ".docx"):
+            from agentic_rag.table_loaders import load_table_file
+            for page_num, text in load_table_file(str(path)):
+                if text.strip():
+                    docs.append(Document(
+                        page_content=text.strip(),
+                        metadata={"source": source_name, "page": page_num}
+                    ))
         else:
-            raise ValueError(f"Unsupported file type: '{ext}'. Supported formats are .pdf and .txt.")
+            raise ValueError(f"Unsupported file type: '{ext}'. Supported formats are .pdf and .txt (plus tables: .csv, .xlsx, .docx).")
     except Exception as e:
         logger.error(f"Error reading file '{source_name}': {e}")
         raise

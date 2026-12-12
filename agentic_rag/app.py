@@ -382,7 +382,7 @@ def create_demo() -> gr.Blocks:
                     file_input = gr.File(
                         label="Upload PDF or TXT Documents",
                         file_count="multiple",
-                        file_types=[".pdf", ".txt"],
+                        file_types=[".pdf", ".txt", ".csv", ".xlsx", ".docx"],
                         height=180,
                     )
                     index_btn = gr.Button("Index Documents", variant="primary")
