@@ -68,6 +68,15 @@ def _read_source_text(path):
 
         reader = PdfReader(str(path))
         return "\n".join((page.extract_text() or "") for page in reader.pages)
+    if path.suffix.lower() in (".xlsx", ".docx", ".csv"):
+        import sys as _sys
+
+        _root = str(Path(__file__).resolve().parent.parent)
+        if _root not in _sys.path:
+            _sys.path.insert(0, _root)
+        from agentic_rag.table_loaders import load_table_file
+
+        return "\n".join(text for _, text in load_table_file(str(path)))
     return path.read_text(encoding="utf-8")
 
 
