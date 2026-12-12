@@ -1,0 +1,15 @@
+{
+ "n_compared": 24,
+ "no_judge_verdict": [],
+ "agreement": "24/24",
+ "agreement_rate": 1.0,
+ "cohens_kappa": 1.0,
+ "confusion": {
+  "human_pass_judge_pass": 21,
+  "human_pass_judge_fail": 0,
+  "human_fail_judge_pass": 0,
+  "human_fail_judge_fail": 3
+ },
+ "disagreements": [],
+ "note": "human labels by Krish, who saw the question, expected facts and answer but not the judge verdict; only 3 human FAIL labels, so kappa is unstable"
+}
