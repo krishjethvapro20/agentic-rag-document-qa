@@ -279,7 +279,25 @@ for i in lo["items"]:
         L.append("| {} | {} | {} | {} |".format(i["id"], "yes" if i["early_refusal"] else "no", i["top_rerank"], (i.get("answer_after") or "")[:160].replace("\n", " ").replace("|", "/")))
 L += ["", "Answerable questions lost because of the early refusal: {}.".format(", ".join(lo["summary"]["answerable"]["lost_to_early_refusal"]) or "none"), ""]
 
-L += ["## 12. Known limits", "",
+
+ce = load("cache_eval.json")["summary"]
+L += ["## 12. Semantic answer cache (optional, off by default)", "",
+      "An opt-in cache (`SEMANTIC_CACHE=true`) that reuses a stored answer when a new question means the same as an earlier one. "
+      "A hit needs four things at once: embedding similarity of at least {} , the same numbers in both questions, the same current-or-historical intent, "
+      "and a YES from a small LLM check that one answer is right for both. Any error is a miss. The cache is in memory and is emptied whenever the set of indexed documents changes.".format(ce["threshold"]), "",
+      "Measured on {} paraphrase pairs (must hit) and {} near-miss pairs (must not hit), with the real embedding model and the real LLM check:".format(ce["n_paraphrase"], ce["n_near_miss"]), "",
+      "| Measure | Result |", "|---|---|",
+      "| Paraphrases recognised | {}/{} |".format(ce["paraphrase_hits"], ce["n_paraphrase"]),
+      "| Near-miss questions wrongly served a cached answer | {}/{} |".format(ce["false_hits"], ce["n_near_miss"]),
+      "| Near-misses that similarity alone would have wrongly matched | {}/{} |".format(ce["embedding_only_false_hits"], ce["n_near_miss"]),
+      "| Near-misses stopped by the number check / the historical check / the LLM check / the similarity threshold | {} / {} / {} / {} |".format(
+          ce["stopped_by_numbers"], ce["stopped_by_historical"], ce["stopped_by_llm_check"], ce["stopped_below_threshold"]),
+      "| Errors | {} |".format(ce["errors"]), "",
+      "Decision rule, fixed before the run: keep the feature only if no near-miss pair hits, at least 15 of the 20 paraphrases hit and nothing errors. Result: **{}**. It stays off by default either way, because a cache would otherwise change the numbers of the other evaluations.".format(ce["decision"]),
+      "Paraphrases that were not recognised: {}.".format("; ".join(ce["missed_paraphrases"]) or "none"), "",
+      "Limits: the pairs are short and written by me, so this shows the mechanism works, not how often a real user repeats a question. Follow-up questions (pronouns such as it or those) are never cached.", ""]
+
+L += ["## 13. Known limits", "",
       "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
       "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",

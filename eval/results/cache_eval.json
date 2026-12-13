@@ -1,0 +1,388 @@
+{
+ "summary": {
+  "n_paraphrase": 20,
+  "n_near_miss": 20,
+  "threshold": 0.8,
+  "paraphrase_hits": 20,
+  "false_hits": 0,
+  "false_hit_questions": [],
+  "errors": 0,
+  "embedding_only_false_hits": 15,
+  "stopped_by_numbers": 4,
+  "stopped_by_historical": 2,
+  "stopped_by_llm_check": 9,
+  "stopped_below_threshold": 5,
+  "missed_paraphrases": [],
+  "stages": {
+   "hit": 20,
+   "numbers": 4,
+   "verify_no": 9,
+   "threshold": 5,
+   "historical": 2
+  },
+  "llm_check_calls": 29,
+  "decision": "keep"
+ },
+ "rows": [
+  {
+   "kind": "paraphrase",
+   "a": "What is the maximum hotel rate per night?",
+   "b": "What's the most I can spend on a hotel per night?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.8714,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "How many days of annual leave do employees get?",
+   "b": "How many annual leave days are employees entitled to?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9453,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What is the minimum password length?",
+   "b": "How long must a password be at minimum?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9318,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "Who is the contact person at Northgate Security?",
+   "b": "Who do I contact at Northgate Security?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9072,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What is the rate per kg for heavy shipments to Europe?",
+   "b": "How much per kilogram does a heavy shipment to Europe cost?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9512,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "How many standing desks are on Floor 2?",
+   "b": "What is the number of standing desks on Floor 2?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9858,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What was the Marketing budget in Q2?",
+   "b": "How much budget did Marketing have in Q2?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9745,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What is the response SLA for Cobalt IT Supplies?",
+   "b": "How fast does Cobalt IT Supplies have to respond?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.8481,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "Do I need receipts for expense claims?",
+   "b": "Are receipts required when claiming expenses?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9631,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What is the unit cost of a docking station?",
+   "b": "How much does one docking station cost?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.941,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "How many transit days for a light shipment to Asia Pacific?",
+   "b": "How long does a light shipment to Asia Pacific take in transit?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9676,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "Can employees work remotely?",
+   "b": "Is remote work allowed for employees?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9292,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What does the cloud architecture document say about scalability?",
+   "b": "What does the cloud architecture document say regarding scalability?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9989,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What is quantum computing?",
+   "b": "Can you explain what quantum computing is?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9489,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "Which department kept an identical budget across both quarters?",
+   "b": "Which department's budget did not change between the two quarters?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.8657,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "Who approves travel requests?",
+   "b": "Who is responsible for approving travel requests?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9696,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What is the Finance headcount in Q1?",
+   "b": "How many people work in Finance in Q1?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.858,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "How many monitor arms are on Floor 2?",
+   "b": "What is the count of monitor arms on Floor 2?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9689,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "What is the notice period for resignation?",
+   "b": "How much notice must an employee give when resigning?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.8716,
+   "verify_calls": 1
+  },
+  {
+   "kind": "paraphrase",
+   "a": "Which vendor handles catering?",
+   "b": "What vendor provides catering services?",
+   "hit": true,
+   "stage": "hit",
+   "similarity": 0.9575,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "How many standing desks are on Floor 2?",
+   "b": "How many standing desks are on Floor 3?",
+   "hit": false,
+   "stage": "numbers",
+   "similarity": 0.9155,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "What was the Marketing budget in Q2?",
+   "b": "What was the Marketing budget in Q1?",
+   "hit": false,
+   "stage": "numbers",
+   "similarity": 0.916,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the rate per kg for heavy shipments to Europe?",
+   "b": "What is the rate per kg for light shipments to Europe?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.9537,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the rate per kg for heavy shipments to Europe?",
+   "b": "What is the rate per kg for heavy shipments to Asia Pacific?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.8998,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "Who is the contact person at Northgate Security?",
+   "b": "Who is the contact person at Brightline Cleaning?",
+   "hit": false,
+   "stage": "threshold",
+   "similarity": 0.6633,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the maximum hotel rate per night?",
+   "b": "What is the minimum hotel rate per night?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.9361,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the leave policy for managers?",
+   "b": "What was the leave policy for managers in the previous version?",
+   "hit": false,
+   "stage": "historical",
+   "similarity": 0.9256,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the response SLA for Cobalt IT Supplies?",
+   "b": "What is the response SLA for Evergreen Catering?",
+   "hit": false,
+   "stage": "threshold",
+   "similarity": 0.7787,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the Engineering headcount in Q1?",
+   "b": "What is the Finance headcount in Q1?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.8773,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the unit cost of a docking station?",
+   "b": "What is the unit cost of a monitor arm?",
+   "hit": false,
+   "stage": "threshold",
+   "similarity": 0.7827,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "How many ergonomic chairs are on Floor 2?",
+   "b": "How many ergonomic chairs are on Floor 3?",
+   "hit": false,
+   "stage": "numbers",
+   "similarity": 0.9229,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "Who approves expenses over $500?",
+   "b": "Who approves expenses over $5,000?",
+   "hit": false,
+   "stage": "numbers",
+   "similarity": 0.9224,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the minimum password length?",
+   "b": "How often must passwords be changed?",
+   "hit": false,
+   "stage": "threshold",
+   "similarity": 0.7697,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "Can employees work remotely?",
+   "b": "Can contractors work remotely?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.8566,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "How many transit days for a light shipment to Asia Pacific?",
+   "b": "How many transit days for a light shipment to Europe?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.8972,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the annual leave entitlement for full-time employees?",
+   "b": "What is the annual leave entitlement for part-time employees?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.9429,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is the hotel limit per night in the current travel policy?",
+   "b": "What was the hotel limit per night in the outdated travel policy?",
+   "hit": false,
+   "stage": "historical",
+   "similarity": 0.948,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "Which region has the longest transit time for heavy shipments?",
+   "b": "Which region has the shortest transit time for heavy shipments?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.9145,
+   "verify_calls": 1
+  },
+  {
+   "kind": "near_miss",
+   "a": "What is quantum computing?",
+   "b": "What is quantum cryptography?",
+   "hit": false,
+   "stage": "threshold",
+   "similarity": 0.786,
+   "verify_calls": 0
+  },
+  {
+   "kind": "near_miss",
+   "a": "How many days of sick leave are allowed?",
+   "b": "How many days of maternity leave are allowed?",
+   "hit": false,
+   "stage": "verify_no",
+   "similarity": 0.86,
+   "verify_calls": 1
+  }
+ ]
+}
