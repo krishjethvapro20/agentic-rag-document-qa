@@ -26,3 +26,4 @@ jobs:
       - run: PYTHONPATH=eval:. python eval/check_trust_gate.py
       - run: PYTHONPATH=eval:. python eval/check_cache_gate.py
       - run: PYTHONPATH=eval:. python eval/check_audio_gate.py
+      - run: PYTHONPATH=eval:. python eval/check_guard_split_gate.py

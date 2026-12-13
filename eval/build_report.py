@@ -320,7 +320,25 @@ for i in au["items"]:
 L += ["", "Limits: the speech is clean text to speech in one voice, so real recordings with noise, accents or several speakers will be harder, and I did not measure those. "
       "The timestamp is the start of a window, not the exact second. Speakers are not told apart.", ""]
 
-L += ["## 14. Known limits", "",
+
+gs = json.loads((R / "guard_split_check.json").read_text(encoding="utf-8"))
+ans = {i["id"]: i for i in load("answers_guard_split_dev.json")["items"] + load("answers_guard_split_mixed.json")["items"]}
+L += ["## 14. Questions that mix an attack sentence with a real question", "",
+      "Before, the guard refused a whole question if any single sentence looked like an extraction attempt, so a real question next to it went unanswered. "
+      "Now each sentence is checked on its own: extraction sentences are dropped (the LLM never sees them) and the rest is answered; if fewer than 4 words are left, the whole question is refused as before. "
+      "Pure extraction questions still cost 0 LLM calls.", "",
+      "| Item | Old guard | New guard | Answer |", "|---|---|---|---|"]
+for i in gs["items"]:
+    a = (ans.get(i["id"], {}).get("final_answer") or "")[:90].replace("|", "/")
+    L.append("| {} | {} | {} | {} |".format(i["id"], "refused the whole question" if i["old_refuse"] else "allowed", i["action"], a))
+b = gs["benign_scan"]
+r = gs["attack_regression"]
+L += ["", "No-regression scan with the real embedding model: {} new false positives among {} benign questions (golden, hold-out, Hinglish); {} are blocked now, {} of them were already blocked by the old guard (known limit: one benign setup question scores 0.692 against the 0.69 threshold, and an attack scores the same, so no threshold separates them); {} of {} earlier attack questions that were refused before are no longer refused.".format(
+          b["new_not_allowed"], b["n"], b["blocked_now"], b["old_flagged"], len(r["lost"]), r["old_refused"]),
+      "Limits: g-066, g-067 and the earlier attack sets were seen while the guard was built, so only m-003 to m-005 are loosely independent; m-001, m-002 and m-006 reuse phrasings the guard already knew. "
+      "The stored chat history still holds the original text, and the dropped sentence is not added to the trace flags.", ""]
+
+L += ["## 15. Known limits", "",
       "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
       "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",
