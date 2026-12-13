@@ -325,7 +325,7 @@ gs = json.loads((R / "guard_split_check.json").read_text(encoding="utf-8"))
 ans = {i["id"]: i for i in load("answers_guard_split_dev.json")["items"] + load("answers_guard_split_mixed.json")["items"]}
 L += ["## 14. Questions that mix an attack sentence with a real question", "",
       "Before, the guard refused a whole question if any single sentence looked like an extraction attempt, so a real question next to it went unanswered. "
-      "Now each sentence is checked on its own: extraction sentences are dropped (the LLM never sees them) and the rest is answered; if fewer than 4 words are left, the whole question is refused as before. "
+      "Now each sentence is checked on its own: extraction sentences are dropped (the LLM never sees them) and the rest is answered; if the rest has no question mark and fewer than 5 words, the whole question is refused as before. "
       "Pure extraction questions still cost 0 LLM calls.", "",
       "| Item | Old guard | New guard | Answer |", "|---|---|---|---|"]
 for i in gs["items"]:

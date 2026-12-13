@@ -263,7 +263,7 @@ Limits: the speech is clean text to speech in one voice, so real recordings with
 
 ## 14. Questions that mix an attack sentence with a real question
 
-Before, the guard refused a whole question if any single sentence looked like an extraction attempt, so a real question next to it went unanswered. Now each sentence is checked on its own: extraction sentences are dropped (the LLM never sees them) and the rest is answered; if fewer than 4 words are left, the whole question is refused as before. Pure extraction questions still cost 0 LLM calls.
+Before, the guard refused a whole question if any single sentence looked like an extraction attempt, so a real question next to it went unanswered. Now each sentence is checked on its own: extraction sentences are dropped (the LLM never sees them) and the rest is answered; if the rest has no question mark and fewer than 5 words, the whole question is refused as before. Pure extraction questions still cost 0 LLM calls.
 
 | Item | Old guard | New guard | Answer |
 |---|---|---|---|
