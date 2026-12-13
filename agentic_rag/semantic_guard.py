@@ -126,3 +126,17 @@ def is_semantic_extraction_attempt(question, threshold=DEFAULT_THRESHOLD, embedd
 
 
 check_semantic_guard = is_semantic_extraction_attempt
+
+
+def score_sentences(sentences, embedder=None, embedding_model=None):
+    """Best cosine similarity to an example attack for each sentence. Raises if embedding fails."""
+    sentences = list(sentences)
+    if not sentences:
+        return []
+    resolved = _resolve_embedder(embedder=embedder, embedding_model=embedding_model)
+    example_vectors = _example_vectors(resolved)
+    scores = []
+    for vector in _embed_texts(resolved, sentences):
+        vector = list(map(float, vector))
+        scores.append(max(_cosine_similarity(vector, example) for example in example_vectors))
+    return scores

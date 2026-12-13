@@ -17,6 +17,7 @@ from langchain_core.messages import AIMessage
 from langgraph.types import Send
 
 from agentic_rag.semantic_guard import is_semantic_extraction_attempt
+from agentic_rag.query_guard import screen_question
 from agentic_rag.pii import redact_pii, is_pii_redaction_enabled
 from agentic_rag.config import (
     CHILD_TOP_K,
@@ -85,7 +86,8 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
 
     user_query = user_query.strip()
 
-    if is_guard_enabled() and (is_extraction_attempt(user_query) or is_semantic_extraction_attempt(user_query)):
+    screened = screen_question(user_query) if is_guard_enabled() else {"action": "allow", "clean_query": user_query, "attack_sentences": []}
+    if screened["action"] == "refuse":
         logger.info(f"[planner_node] Prompt-injection extraction attempt detected; refusing without retrieval or LLM calls for '{user_query[:40]}'")
         return {
             "query": user_query,
@@ -104,6 +106,17 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
             "guard_refusal": True,
             "messages": [AIMessage(content=GUARD_REFUSAL_ANSWER)],
         }
+
+    if screened["action"] == "strip":
+        logger.info(f"[planner_node] Dropped {len(screened['attack_sentences'])} extraction sentence(s) from a mixed question; answering the rest.")
+        from langchain_core.messages import HumanMessage as _HumanMessage
+        user_query = screened["clean_query"]
+        messages = list(messages)
+        for _idx in range(len(messages) - 1, -1, -1):
+            _m = messages[_idx]
+            if hasattr(_m, "content") and (_m.type == "human" or getattr(_m, "role", None) == "user"):
+                messages[_idx] = _HumanMessage(content=user_query)
+                break
 
     # In Baseline Mode, bypass LLM rewriting & decomposition entirely
     if is_baseline_mode():
