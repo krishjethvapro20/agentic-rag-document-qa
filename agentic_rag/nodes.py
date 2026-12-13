@@ -104,6 +104,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
             "version_conflicts": [],
             "injection_flags": ["user_query:extraction"],
             "guard_refusal": True,
+            "trust": {},
             "messages": [AIMessage(content=GUARD_REFUSAL_ANSWER)],
         }
 
@@ -124,6 +125,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         return {
             "query": user_query,
             "sub_queries": [user_query],
+            "trust": {},
             "retrieval_results": [],
             "failed_sub_queries": [],
             "sub_query_results": [],
@@ -201,6 +203,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         "sources_used": [],
         "include_superseded": include_superseded,
         "version_conflicts": [],
+        "trust": {},
     }
 
 
@@ -494,6 +497,7 @@ def grader_node(state: AgentState) -> Dict[str, Any]:
         "sub_query_results": all_sq_results,
         "failed_sub_queries": failed_sub_queries,
         "injection_flags": guard_flags,
+        "trust": trust,
     }
 
 
