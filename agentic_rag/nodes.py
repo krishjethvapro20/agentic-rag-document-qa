@@ -597,7 +597,7 @@ def reframe_node(state: AgentState) -> Dict[str, Any]:
     }
 
 
-def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) -> str:
+def _verify_citations_core(answer_text: str, retrieved_parents: List[Dict[str, Any]]) -> str:
     """
     Parses every [filename, p.X] and [filename, vN, p.Y] citation in the generated answer
     and verifies it exists in the retrieved chunks' metadata. Invalid citations are removed
@@ -885,3 +885,10 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         "final_contexts": final_contexts,
         "trust": trust,
     }
+
+
+def verify_citations(answer_text: str, retrieved_parents: List[Dict[str, Any]]) -> str:
+    """Checks the citations (see _verify_citations_core), then shows audio citations as [file, mm:ss]."""
+    from agentic_rag.audio_loader import format_audio_citations
+
+    return format_audio_citations(_verify_citations_core(answer_text, retrieved_parents))

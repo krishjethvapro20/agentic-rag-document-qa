@@ -1,0 +1,185 @@
+[
+ {
+  "id": "a-001",
+  "file": "town_hall_recording.wav",
+  "sentence": 4,
+  "question": "How many parcels did the Rotterdam warehouse handle in March?",
+  "facts": [
+   [
+    "380000",
+    "380 thousand",
+    "three hundred and eighty thousand",
+    "three hundred eighty thousand"
+   ]
+  ],
+  "truth_start": 21.84,
+  "truth_text": "The Rotterdam warehouse handled three hundred and eighty thousand parcels in March alone.",
+  "verified": false
+ },
+ {
+  "id": "a-002",
+  "file": "town_hall_recording.wav",
+  "sentence": 5,
+  "question": "What was the on time delivery rate this quarter?",
+  "facts": [
+   [
+    "96.2",
+    "ninety six point two"
+   ]
+  ],
+  "truth_start": 28.83,
+  "truth_text": "Our on time delivery rate reached ninety six point two percent, the best result we have ever recorded.",
+  "verified": false
+ },
+ {
+  "id": "a-003",
+  "file": "town_hall_recording.wav",
+  "sentence": 8,
+  "question": "Who will lead the driver academy in Lisbon?",
+  "facts": [
+   [
+    "Marta Quintero"
+   ]
+  ],
+  "truth_start": 50.82,
+  "truth_text": "The new driver academy in Lisbon will be led by Marta Quintero.",
+  "verified": false
+ },
+ {
+  "id": "a-004",
+  "file": "town_hall_recording.wav",
+  "sentence": 10,
+  "question": "On what date will the headquarters move to Harbour Street?",
+  "facts": [
+   [
+    "14",
+    "fourteenth"
+   ]
+  ],
+  "truth_start": 63.07,
+  "truth_text": "Finally, the office move. The headquarters will relocate to Harbour Street on the fourteenth of November.",
+  "verified": false
+ },
+ {
+  "id": "a-005",
+  "file": "town_hall_recording.wav",
+  "sentence": 11,
+  "question": "How many parking spaces will the new building have?",
+  "facts": [
+   [
+    "120",
+    "one hundred and twenty",
+    "one hundred twenty"
+   ]
+  ],
+  "truth_start": 71.86,
+  "truth_text": "Parking at the new building will be limited to one hundred and twenty spaces.",
+  "verified": false
+ },
+ {
+  "id": "a-006",
+  "file": "vendor_call.wav",
+  "sentence": 3,
+  "question": "What will the price of a standard carton be from January?",
+  "facts": [
+   [
+    "2.10",
+    "two dollars ten",
+    "2 dollars 10"
+   ]
+  ],
+  "truth_start": 12.57,
+  "truth_text": "Calloway will raise the price of a standard carton from one dollar eighty to two dollars ten starting in January.",
+  "verified": false
+ },
+ {
+  "id": "a-007",
+  "file": "vendor_call.wav",
+  "sentence": 5,
+  "question": "On which days will Calloway deliver?",
+  "facts": [
+   [
+    "Tuesday"
+   ],
+   [
+    "Thursday"
+   ]
+  ],
+  "truth_start": 27.03,
+  "truth_text": "Deliveries will arrive every Tuesday and Thursday before nine in the morning.",
+  "verified": false
+ },
+ {
+  "id": "a-008",
+  "file": "vendor_call.wav",
+  "sentence": 9,
+  "question": "Who is the contact person for the recycled cardboard trial?",
+  "facts": [
+   [
+    "Henrik Aalto"
+   ]
+  ],
+  "truth_start": 51.59,
+  "truth_text": "The contact for the trial is Henrik Aalto, extension four one seven.",
+  "verified": false
+ },
+ {
+  "id": "a-009",
+  "file": "vendor_call.wav",
+  "sentence": 10,
+  "question": "Within how many hours must damaged cartons be reported?",
+  "facts": [
+   [
+    "48",
+    "forty eight"
+   ]
+  ],
+  "truth_start": 58.18,
+  "truth_text": "If cartons arrive damaged, Northwind must report it within forty eight hours.",
+  "verified": false
+ },
+ {
+  "id": "a-010",
+  "file": "onboarding_session.wav",
+  "sentence": 4,
+  "question": "How many characters must a new password have at least?",
+  "facts": [
+   [
+    "14",
+    "fourteen"
+   ]
+  ],
+  "truth_start": 19.32,
+  "truth_text": "New passwords need at least fourteen characters and cannot reuse your last five passwords.",
+  "verified": false
+ },
+ {
+  "id": "a-011",
+  "file": "onboarding_session.wav",
+  "sentence": 6,
+  "question": "Which extension should I call if I lose my laptop?",
+  "facts": [
+   [
+    "999",
+    "nine nine nine"
+   ]
+  ],
+  "truth_start": 33.76,
+  "truth_text": "If you lose your laptop, call the security desk on extension nine nine nine immediately.",
+  "verified": false
+ },
+ {
+  "id": "a-012",
+  "file": "onboarding_session.wav",
+  "sentence": 11,
+  "question": "What is the name of the guest wifi network?",
+  "facts": [
+   [
+    "Northwind Guest"
+   ]
+  ],
+  "truth_start": 67.98,
+  "truth_text": "Visitors can use the guest wifi called Northwind Guest, which resets every day at midnight.",
+  "verified": false
+ }
+]

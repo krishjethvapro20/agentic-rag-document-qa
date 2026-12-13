@@ -60,6 +60,10 @@ Each answer shows a retrieval confidence (low, uncertain, high) taken from the r
 
 An optional in-memory cache (`SEMANTIC_CACHE=true`, off by default) reuses an answer when a new question means the same as an earlier one. A hit needs similar embeddings, the same numbers, the same current-or-historical intent, and a YES from a small LLM check; any error is a miss, and indexing or removing a document empties it. On 20 paraphrase pairs it recognised 20; on 20 near-miss pairs (for example Floor 2 vs Floor 3, heavy vs light) it served a wrong answer 0 times, while similarity alone would have matched 15 of them. Rule fixed before the run: keep. It is off by default so it cannot change the numbers of the other evaluations.
 
+## Audio transcripts
+
+Upload .mp3, .wav, .m4a, .flac or .ogg and the file is transcribed on your machine with faster-whisper (no cloud call, no key), split into windows of about 45 seconds and indexed like any document. Answers cite audio as `[file, mm:ss]`. On three invented recordings (262 s of text to speech, true sentence times known) the transcript kept 11/12 of the asked-for facts, the answer was right 11/12 times and the cited timestamp pointed to the right passage 12/12 times. Transcription took 223.2 s for 262.1 s of audio on a laptop CPU (model `small`). The test speech is clean and in one voice, so noisy or multi-speaker recordings are untested.
+
 ## Honest limitations
 
 - Only 25 of the 100 golden items were manually checked by me against the source documents (the other 75 are not verified yet). A separate 35-question hold-out set, written after the fixes and never used for tuning, is reported in section 9 of the report (its items are validator-grounded but not hand-verified). Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.

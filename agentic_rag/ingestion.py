@@ -148,8 +148,16 @@ def load_document(file_path: str) -> List[Document]:
                         page_content=text.strip(),
                         metadata={"source": source_name, "page": page_num}
                     ))
+        elif ext in (".mp3", ".wav", ".m4a", ".flac", ".ogg"):
+            from agentic_rag.audio_loader import load_audio_file
+            for page_num, text in load_audio_file(str(path)):
+                if text.strip():
+                    docs.append(Document(
+                        page_content=text.strip(),
+                        metadata={"source": source_name, "page": page_num}
+                    ))
         else:
-            raise ValueError(f"Unsupported file type: '{ext}'. Supported formats are .pdf and .txt (plus tables: .csv, .xlsx, .docx).")
+            raise ValueError(f"Unsupported file type: '{ext}'. Supported formats are .pdf and .txt (plus tables: .csv, .xlsx, .docx, and audio: .mp3, .wav, .m4a, .flac, .ogg).")
     except Exception as e:
         logger.error(f"Error reading file '{source_name}': {e}")
         raise
