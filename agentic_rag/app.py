@@ -76,7 +76,7 @@ def format_indexed_docs_markdown() -> str:
         lines = ["| Document | Family | Version | Status | Pages | Chunks |", "|---|---|---|---|---|---|"]
         for d in docs:
             page_range = f"{d['min_page']}-{d['max_page']}" if d['min_page'] != d['max_page'] else str(d['min_page'])
-            lines.append(f"| `{d['source']}` | {d['doc_family']} | {d['version']} | {d['status']} | {page_range} | {d['parent_count']} |")
+            lines.append(f"| `{d['source']}` | {d['doc_family']} | {d['version']} | <span class='badge {d['status']}'>{d['status']}</span> | {page_range} | {d['parent_count']} |")
         return "\n".join(lines)
     except Exception as e:
         logger.error(f"Error formatting indexed documents: {e}", exc_info=True)
@@ -237,6 +237,9 @@ def format_trace_markdown(trace: Dict[str, Any]) -> str:
 def format_trace_details_html(trace: Dict[str, Any]) -> str:
     """Formats a collapsible HTML details card to append under the assistant's chat bubble."""
     md_content = format_trace_markdown(trace)
+    import re as _re
+    md_content = _re.sub(r"(\*\*Retrieval confidence:\*\* )`(high|uncertain|low)`",
+                         r"\1<span class='chip-conf \2'>\2</span>", md_content)
     return (
         f"<details class='trace-details'>\n"
         f"<summary>How I answered (Trace & Sources)</summary>\n\n"
@@ -364,16 +367,16 @@ def create_demo() -> gr.Blocks:
         session_thread_id = gr.State(lambda: str(uuid.uuid4()))
 
         # Header
-        with gr.Row(equal_height=True):
+        with gr.Row(equal_height=False, elem_id="top-bar"):
             with gr.Column(scale=8, min_width=300):
                 gr.Markdown(
                     "# Agentic RAG Document Q&A\n"
                     "*Autonomous multi-step document reasoning with LangGraph, Qdrant, CRAG, and memory compression.*"
                 )
             with gr.Column(scale=2, min_width=160):
-                status_badge = gr.Markdown("**Status:** Ready")
+                status_badge = gr.Markdown("**Status:** Ready", elem_id="status-badge")
             with gr.Column(scale=1, min_width=130):
-                new_chat_btn = gr.Button("New Chat", variant="secondary")
+                new_chat_btn = gr.Button("New Chat", variant="secondary", size="sm", elem_id="new-chat")
         if _demo_mode():
             gr.Markdown("**DEMO_MODE: actions disabled.**")
 
@@ -413,7 +416,8 @@ def create_demo() -> gr.Blocks:
 
                 chatbot = gr.Chatbot(
                     label="Assistant",
-                    height=520,
+                    placeholder="**Ask about your documents**\n\nUpload files on the left, then ask a question. Answers cite the file, version and page.",
+                    height=560,
                     buttons=["copy"],
                     sanitize_html=False,
                 )
@@ -427,7 +431,7 @@ def create_demo() -> gr.Blocks:
                     )
                     send_btn = gr.Button("Send", variant="primary", scale=1)
 
-                with gr.Accordion("How I answered (Latest Query Trace & Sources)", open=False):
+                with gr.Accordion("How I answered (Latest Query Trace & Sources)", open=False, elem_id="latest-trace"):
                     trace_display = gr.Markdown(
                         "*(No trace yet. Ask a question to view query decomposition, coverage, retries, and citations.)*"
                     )
