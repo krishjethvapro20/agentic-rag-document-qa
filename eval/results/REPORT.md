@@ -227,7 +227,41 @@ Paraphrases that were not recognised: none.
 
 Limits: the pairs are short and written by me, so this shows the mechanism works, not how often a real user repeats a question. Follow-up questions (pronouns such as it or those) are never cached.
 
-## 13. Known limits
+## 13. Audio transcripts
+
+Audio files (.mp3, .wav, .m4a, .flac, .ogg) are transcribed locally with faster-whisper (model `small`, CPU, no cloud call), split into windows of about 45 seconds, and indexed like any other document. A citation to an audio file is shown as `[file, mm:ss]`, the start of the window the sentence is in.
+
+Measured on 3 invented recordings (262 s of speech made with text to speech, so the true time of every sentence is known) and 12 questions through the full pipeline:
+
+| Measure | Result |
+|---|---|
+| Transcript kept the fact the question asks about | 11/12 |
+| Answer contains the fact | 11/12 |
+| Cited timestamp points to the right passage | 12/12 |
+| Answer correct and timestamp right | 11/12 |
+| Raw page numbers shown for audio | 0 |
+| Transcription time for the audio | 223.2 s for 262.1 s of audio |
+
+A timestamp counts as right when the true start of the sentence is inside the cited window (3 seconds of slack before it, 15 after). Floors were fixed before the run: at least 11 transcripts, 10 answers and 9 timestamps right.
+
+| Question | Fact in transcript | Answer has fact | Timestamp right | True time | Cited |
+|---|---|---|---|---|---|
+| How many parcels did the Rotterdam warehouse handle in March? | yes | yes | yes | 21.84s | town_hall_recording.wav @ 0s |
+| What was the on time delivery rate this quarter? | yes | yes | yes | 28.83s | town_hall_recording.wav @ 0s |
+| Who will lead the driver academy in Lisbon? | yes | yes | yes | 50.82s | town_hall_recording.wav @ 50s |
+| On what date will the headquarters move to Harbour Street? | yes | yes | yes | 63.07s | town_hall_recording.wav @ 50s |
+| How many parking spaces will the new building have? | yes | yes | yes | 71.86s | town_hall_recording.wav @ 50s |
+| What will the price of a standard carton be from January? | yes | yes | yes | 12.57s | vendor_call.wav @ 0s |
+| On which days will Calloway deliver? | yes | yes | yes | 27.03s | vendor_call.wav @ 0s |
+| Who is the contact person for the recycled cardboard trial? | NO | NO | yes | 51.59s | vendor_call.wav @ 45s |
+| Within how many hours must damaged cartons be reported? | yes | yes | yes | 58.18s | vendor_call.wav @ 45s |
+| How many characters must a new password have at least? | yes | yes | yes | 19.32s | onboarding_session.wav @ 0s |
+| Which extension should I call if I lose my laptop? | yes | yes | yes | 33.76s | onboarding_session.wav @ 0s |
+| What is the name of the guest wifi network? | yes | yes | yes | 67.98s | onboarding_session.wav @ 48s |
+
+Limits: the speech is clean text to speech in one voice, so real recordings with noise, accents or several speakers will be harder, and I did not measure those. The timestamp is the start of a window, not the exact second. Speakers are not told apart.
+
+## 14. Known limits
 
 1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.
 2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.

@@ -297,7 +297,30 @@ L += ["## 12. Semantic answer cache (optional, off by default)", "",
       "Paraphrases that were not recognised: {}.".format("; ".join(ce["missed_paraphrases"]) or "none"), "",
       "Limits: the pairs are short and written by me, so this shows the mechanism works, not how often a real user repeats a question. Follow-up questions (pronouns such as it or those) are never cached.", ""]
 
-L += ["## 13. Known limits", "",
+
+au = load("audio_eval.json")
+aus = au["summary"]
+L += ["## 13. Audio transcripts", "",
+      "Audio files (.mp3, .wav, .m4a, .flac, .ogg) are transcribed locally with faster-whisper (model `{}`, CPU, no cloud call), split into windows of about {} seconds, and indexed like any other document. "
+      "A citation to an audio file is shown as `[file, mm:ss]`, the start of the window the sentence is in.".format(aus["whisper_model"], aus["window_seconds"]), "",
+      "Measured on {} invented recordings ({:.0f} s of speech made with text to speech, so the true time of every sentence is known) and {} questions through the full pipeline:".format(
+          3, aus["audio_seconds"], aus["n"]), "",
+      "| Measure | Result |", "|---|---|",
+      "| Transcript kept the fact the question asks about | {}/{} |".format(aus["transcript_facts_ok"], aus["n"]),
+      "| Answer contains the fact | {}/{} |".format(aus["answers_ok"], aus["n"]),
+      "| Cited timestamp points to the right passage | {}/{} |".format(aus["timestamps_ok"], aus["n"]),
+      "| Answer correct and timestamp right | {}/{} |".format(aus["answer_and_timestamp_ok"], aus["n"]),
+      "| Raw page numbers shown for audio | {} |".format(aus["unconverted_page_citations"]),
+      "| Transcription time for the audio | {} s for {} s of audio |".format(aus["transcribe_seconds"], aus["audio_seconds"]), "",
+      "A timestamp counts as right when the true start of the sentence is inside the cited window (3 seconds of slack before it, 15 after). Floors were fixed before the run: at least 11 transcripts, 10 answers and 9 timestamps right.", "",
+      "| Question | Fact in transcript | Answer has fact | Timestamp right | True time | Cited |", "|---|---|---|---|---|---|"]
+for i in au["items"]:
+    L.append("| {} | {} | {} | {} | {}s | {} |".format(i["question"], "yes" if i["transcript_has_fact"] else "NO", "yes" if i["answer_has_fact"] else "NO",
+                                                        "yes" if i["timestamp_ok"] else "NO", i["truth_start"], ", ".join(i["cited"]) or "none"))
+L += ["", "Limits: the speech is clean text to speech in one voice, so real recordings with noise, accents or several speakers will be harder, and I did not measure those. "
+      "The timestamp is the start of a window, not the exact second. Speakers are not told apart.", ""]
+
+L += ["## 14. Known limits", "",
       "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
       "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",

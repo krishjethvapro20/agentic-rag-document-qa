@@ -1,0 +1,221 @@
+{
+ "rate": 16000,
+ "gap_seconds": 0.8,
+ "files": {
+  "town_hall_recording.wav": {
+   "duration": 94.7,
+   "sentences": [
+    {
+     "n": 1,
+     "start": 0.0,
+     "text": "Good morning everyone and welcome to the Northwind Logistics quarterly town hall."
+    },
+    {
+     "n": 2,
+     "start": 6.75,
+     "text": "I will start with the numbers, then move to hiring, and finish with the office move."
+    },
+    {
+     "n": 3,
+     "start": 13.84,
+     "text": "Revenue for the quarter came in at forty two million dollars, which is up eleven percent on last year."
+    },
+    {
+     "n": 4,
+     "start": 21.84,
+     "text": "The Rotterdam warehouse handled three hundred and eighty thousand parcels in March alone."
+    },
+    {
+     "n": 5,
+     "start": 28.83,
+     "text": "Our on time delivery rate reached ninety six point two percent, the best result we have ever recorded."
+    },
+    {
+     "n": 6,
+     "start": 36.93,
+     "text": "Customer complaints fell from four hundred and ten to two hundred and ninety."
+    },
+    {
+     "n": 7,
+     "start": 43.08,
+     "text": "Now to hiring. We plan to recruit twenty seven new drivers before the end of September."
+    },
+    {
+     "n": 8,
+     "start": 50.82,
+     "text": "The new driver academy in Lisbon will be led by Marta Quintero."
+    },
+    {
+     "n": 9,
+     "start": 56.85,
+     "text": "Each trainee will receive eight weeks of paid training before their first route."
+    },
+    {
+     "n": 10,
+     "start": 63.07,
+     "text": "Finally, the office move. The headquarters will relocate to Harbour Street on the fourteenth of November."
+    },
+    {
+     "n": 11,
+     "start": 71.86,
+     "text": "Parking at the new building will be limited to one hundred and twenty spaces."
+    },
+    {
+     "n": 12,
+     "start": 78.14,
+     "text": "Employees who cycle will get a free locker and shower access on the second floor."
+    },
+    {
+     "n": 13,
+     "start": 84.79,
+     "text": "Questions can be sent to the communications team by Friday."
+    },
+    {
+     "n": 14,
+     "start": 89.82,
+     "text": "Thank you all, and have a great rest of the week."
+    }
+   ]
+  },
+  "vendor_call.wav": {
+   "duration": 78.2,
+   "sentences": [
+    {
+     "n": 1,
+     "start": 0.0,
+     "text": "This is the monthly call between Northwind and Calloway Packaging."
+    },
+    {
+     "n": 2,
+     "start": 5.29,
+     "text": "On the agenda are pricing, delivery schedules, and the recycled cardboard trial."
+    },
+    {
+     "n": 3,
+     "start": 12.57,
+     "text": "Calloway will raise the price of a standard carton from one dollar eighty to two dollars ten starting in January."
+    },
+    {
+     "n": 4,
+     "start": 21.67,
+     "text": "Large cartons stay at three dollars fifty until at least June."
+    },
+    {
+     "n": 5,
+     "start": 27.03,
+     "text": "Deliveries will arrive every Tuesday and Thursday before nine in the morning."
+    },
+    {
+     "n": 6,
+     "start": 33.35,
+     "text": "The minimum order is five hundred cartons per delivery."
+    },
+    {
+     "n": 7,
+     "start": 38.04,
+     "text": "For the recycled cardboard trial, Calloway will supply two thousand cartons free of charge."
+    },
+    {
+     "n": 8,
+     "start": 45.7,
+     "text": "The trial runs for six weeks, beginning on the third of February."
+    },
+    {
+     "n": 9,
+     "start": 51.59,
+     "text": "The contact for the trial is Henrik Aalto, extension four one seven."
+    },
+    {
+     "n": 10,
+     "start": 58.18,
+     "text": "If cartons arrive damaged, Northwind must report it within forty eight hours."
+    },
+    {
+     "n": 11,
+     "start": 65.22,
+     "text": "Calloway promises a replacement within three working days."
+    },
+    {
+     "n": 12,
+     "start": 70.26,
+     "text": "The next call is scheduled for the first Monday of March."
+    },
+    {
+     "n": 13,
+     "start": 74.98,
+     "text": "Thank you, talk to you then."
+    }
+   ]
+  },
+  "onboarding_session.wav": {
+   "duration": 89.2,
+   "sentences": [
+    {
+     "n": 1,
+     "start": 0.0,
+     "text": "Welcome to the information technology onboarding session for new starters."
+    },
+    {
+     "n": 2,
+     "start": 6.13,
+     "text": "Your laptop will be a thirteen inch model with sixteen gigabytes of memory."
+    },
+    {
+     "n": 3,
+     "start": 12.74,
+     "text": "You must change your temporary password within twenty four hours of first login."
+    },
+    {
+     "n": 4,
+     "start": 19.32,
+     "text": "New passwords need at least fourteen characters and cannot reuse your last five passwords."
+    },
+    {
+     "n": 5,
+     "start": 26.84,
+     "text": "Two factor authentication is mandatory and is set up through the Authenticator app."
+    },
+    {
+     "n": 6,
+     "start": 33.76,
+     "text": "If you lose your laptop, call the security desk on extension nine nine nine immediately."
+    },
+    {
+     "n": 7,
+     "start": 41.47,
+     "text": "The help desk is open from eight in the morning to six in the evening on weekdays."
+    },
+    {
+     "n": 8,
+     "start": 48.15,
+     "text": "For urgent issues outside those hours, use the on call number printed on your badge."
+    },
+    {
+     "n": 9,
+     "start": 55.58,
+     "text": "Software requests go through the portal and are approved by your manager within two days."
+    },
+    {
+     "n": 10,
+     "start": 62.69,
+     "text": "Personal USB drives are not allowed on company laptops."
+    },
+    {
+     "n": 11,
+     "start": 67.98,
+     "text": "Visitors can use the guest wifi called Northwind Guest, which resets every day at midnight."
+    },
+    {
+     "n": 12,
+     "start": 75.9,
+     "text": "Your account will be reviewed after ninety days, and unused licences will be removed."
+    },
+    {
+     "n": 13,
+     "start": 83.14,
+     "text": "That is all for today. Please sign the equipment form before you leave."
+    }
+   ]
+  }
+ }
+}

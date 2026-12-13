@@ -1,0 +1,405 @@
+{
+ "summary": {
+  "n": 12,
+  "transcript_facts_ok": 11,
+  "answers_ok": 11,
+  "timestamps_ok": 12,
+  "answer_and_timestamp_ok": 11,
+  "unconverted_page_citations": 0,
+  "errors": 0,
+  "window_seconds": 45,
+  "whisper_model": "small",
+  "audio_seconds": 262.1,
+  "transcribe_seconds": 223.2
+ },
+ "items": [
+  {
+   "id": "a-001",
+   "file": "town_hall_recording.wav",
+   "question": "How many parcels did the Rotterdam warehouse handle in March?",
+   "truth_start": 21.84,
+   "answer": "The Rotterdam warehouse handled **380,000 parcels in March**[town_hall_recording.wav, 00:00].",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "town_hall_recording.wav @ 0s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-002",
+   "file": "town_hall_recording.wav",
+   "question": "What was the on time delivery rate this quarter?",
+   "truth_start": 28.83,
+   "answer": "The on‑time delivery rate for the quarter was **96.2%**[town_hall_recording.wav, 00:00].",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "town_hall_recording.wav @ 0s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-003",
+   "file": "town_hall_recording.wav",
+   "question": "Who will lead the driver academy in Lisbon?",
+   "truth_start": 50.82,
+   "answer": "The Driver Academy in Lisbon will be led by Marta Quintero[town_hall_recording.wav, 00:50].",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "town_hall_recording.wav @ 50s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-004",
+   "file": "town_hall_recording.wav",
+   "question": "On what date will the headquarters move to Harbour Street?",
+   "truth_start": 63.07,
+   "answer": "The headquarters will relocate to Harbour Street on **14 November**[town_hall_recording.wav, 00:50].",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "town_hall_recording.wav @ 50s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-005",
+   "file": "town_hall_recording.wav",
+   "question": "How many parking spaces will the new building have?",
+   "truth_start": 71.86,
+   "answer": "The new building will have 120 parking spaces. [town_hall_recording.wav, 00:50]",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "town_hall_recording.wav @ 50s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-006",
+   "file": "vendor_call.wav",
+   "question": "What will the price of a standard carton be from January?",
+   "truth_start": 12.57,
+   "answer": "The price of a standard carton will increase to **$2.10** starting in January. [vendor_call.wav, 00:00]",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "vendor_call.wav @ 0s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-007",
+   "file": "vendor_call.wav",
+   "question": "On which days will Calloway deliver?",
+   "truth_start": 27.03,
+   "answer": "Callaway will deliver cartons on **Tuesday and Thursday** each week, with deliveries arriving before 9 a.m. [vendor_call.wav, 00:00]",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "vendor_call.wav @ 0s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-008",
+   "file": "vendor_call.wav",
+   "question": "Who is the contact person for the recycled cardboard trial?",
+   "truth_start": 51.59,
+   "answer": "The contact for the recycled cardboard trial is Henrik Alto (extension 417)[vendor_call.wav, 00:45].",
+   "transcript_has_fact": false,
+   "answer_has_fact": false,
+   "timestamp_ok": true,
+   "cited": [
+    "vendor_call.wav @ 45s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-009",
+   "file": "vendor_call.wav",
+   "question": "Within how many hours must damaged cartons be reported?",
+   "truth_start": 58.18,
+   "answer": "Damaged cartons must be reported within 48 hours. [vendor_call.wav, 00:45]",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "vendor_call.wav @ 45s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-010",
+   "file": "onboarding_session.wav",
+   "question": "How many characters must a new password have at least?",
+   "truth_start": 19.32,
+   "answer": "A new password must be at least **14 characters** long according to the onboarding session instructions[onboarding_session.wav, 00:00]. \nThe corporate IT Acceptable Use Policy also requires passwords to be at least **12 characters** long[it_acceptable_use_v2.txt, v2, p.1].",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "onboarding_session.wav @ 0s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-011",
+   "file": "onboarding_session.wav",
+   "question": "Which extension should I call if I lose my laptop?",
+   "truth_start": 33.76,
+   "answer": "If you lose your laptop, you should call the security desk on extension 999. [onboarding_session.wav, 00:00]",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "onboarding_session.wav @ 0s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  },
+  {
+   "id": "a-012",
+   "file": "onboarding_session.wav",
+   "question": "What is the name of the guest wifi network?",
+   "truth_start": 67.98,
+   "answer": "The guest Wi‑Fi network is named **Northwind Guest**[onboarding_session.wav, 00:48].",
+   "transcript_has_fact": true,
+   "answer_has_fact": true,
+   "timestamp_ok": true,
+   "cited": [
+    "onboarding_session.wav @ 48s"
+   ],
+   "unconverted_page_citation": false,
+   "error": false
+  }
+ ],
+ "transcripts": {
+  "town_hall_recording.wav": [
+   {
+    "start": 0.0,
+    "end": 4.96,
+    "text": "Good morning everyone and welcome to the Northwind Logistics Quarterly Town Hall."
+   },
+   {
+    "start": 6.72,
+    "end": 12.08,
+    "text": "I will start with the numbers, then move to hiring and finish with the office move."
+   },
+   {
+    "start": 13.84,
+    "end": 20.48,
+    "text": "Revenue for the quarter came in at $42 million, which is up 11% on last year."
+   },
+   {
+    "start": 21.76,
+    "end": 26.96,
+    "text": "The Rotterdam warehouse handled 380,000 parcels in March alone."
+   },
+   {
+    "start": 27.6,
+    "end": 35.52,
+    "text": "Our on-time delivery rate reached 96.2%. The best result we have ever recorded."
+   },
+   {
+    "start": 36.96,
+    "end": 41.28,
+    "text": "Customer complaints fell from 410 to 290."
+   },
+   {
+    "start": 43.12,
+    "end": 49.04,
+    "text": "Now to hiring, we plan to recruit 27 new drivers before the end of September."
+   },
+   {
+    "start": 50.8,
+    "end": 55.12,
+    "text": "The new Driver Academy in Lisbon will be led by Marta Quintero."
+   },
+   {
+    "start": 55.12,
+    "end": 61.28,
+    "text": "Each trainee will receive 8 weeks of paid training before their first route."
+   },
+   {
+    "start": 63.2,
+    "end": 70.08,
+    "text": "Finally, the office move, the headquarters will relocate to Harbour Street on 14 November."
+   },
+   {
+    "start": 71.84,
+    "end": 76.24,
+    "text": "Parking at the new building will be limited to 120 spaces."
+   },
+   {
+    "start": 78.16,
+    "end": 83.04,
+    "text": "Employees who cycle will get a free locker and shower access on the second floor."
+   },
+   {
+    "start": 83.68,
+    "end": 87.2,
+    "text": "Questions can be sent to the communications team by Friday."
+   },
+   {
+    "start": 88.4,
+    "end": 91.6,
+    "text": "Thank you all and have a great rest of the week."
+   }
+  ],
+  "vendor_call.wav": [
+   {
+    "start": 0.0,
+    "end": 3.92,
+    "text": "This is the monthly call between North Wind and Callaway packaging."
+   },
+   {
+    "start": 5.28,
+    "end": 10.8,
+    "text": "On the agenda are pricing, delivery schedules, and the recycled cardboard trial."
+   },
+   {
+    "start": 12.56,
+    "end": 18.16,
+    "text": "Callaway will raise the price of a standard cartone from $1.80 to $2.10."
+   },
+   {
+    "start": 19.04,
+    "end": 25.6,
+    "text": "Starting in January. Large cartons stay at $3.50 until at least June."
+   },
+   {
+    "start": 25.92,
+    "end": 31.52,
+    "text": "Deliveries will arrive every Tuesday and Thursday before 9 in the morning."
+   },
+   {
+    "start": 33.28,
+    "end": 36.72,
+    "text": "The minimum order is 500 cartons per delivery."
+   },
+   {
+    "start": 38.0,
+    "end": 43.84,
+    "text": "For the recycled cardboard trial, Callaway will supply 2000 cartons free of charge."
+   },
+   {
+    "start": 45.68,
+    "end": 49.76,
+    "text": "The trial runs for six weeks, beginning on the 3rd of February."
+   },
+   {
+    "start": 50.4,
+    "end": 56.32,
+    "text": "The contact for the trial is Henrik Alto, extension 417."
+   },
+   {
+    "start": 58.16,
+    "end": 63.36,
+    "text": "If cartons arrive damaged, North Wind must report it within 48 hours."
+   },
+   {
+    "start": 65.2,
+    "end": 68.8,
+    "text": "Callaway promises a replacement within three working days."
+   },
+   {
+    "start": 70.24,
+    "end": 73.52,
+    "text": "The next call is scheduled for the first Monday of March."
+   },
+   {
+    "start": 74.96,
+    "end": 76.8,
+    "text": "Thank you, talk to you then."
+   }
+  ],
+  "onboarding_session.wav": [
+   {
+    "start": 0.0,
+    "end": 4.72,
+    "text": "Welcome to the information technology onboarding session for new starters."
+   },
+   {
+    "start": 6.08,
+    "end": 10.96,
+    "text": "Your laptop will be a 13 inch model with 16 gigabytes of memory."
+   },
+   {
+    "start": 12.72,
+    "end": 17.52,
+    "text": "You must change your temporary password within 24 hours of first login."
+   },
+   {
+    "start": 19.36,
+    "end": 24.96,
+    "text": "New passwords need at least 14 characters and cannot reuse your last five passwords."
+   },
+   {
+    "start": 25.68,
+    "end": 31.92,
+    "text": "Two factor authentication is mandatory and is set up through the authenticator app."
+   },
+   {
+    "start": 33.76,
+    "end": 39.68,
+    "text": "If you lose your laptop, call the security desk on extension 999 immediately."
+   },
+   {
+    "start": 41.44,
+    "end": 46.32,
+    "text": "The help desk is open from 8 in the morning to 6 in the evening on weekdays."
+   },
+   {
+    "start": 48.16,
+    "end": 53.68,
+    "text": "For urgent issues outside those hours, use the on call number printed on your badge."
+   },
+   {
+    "start": 55.6,
+    "end": 60.8,
+    "text": "Software requests go through the portal and are approved by your manager within two days."
+   },
+   {
+    "start": 62.72,
+    "end": 66.56,
+    "text": "Personal USB drives are not allowed on company laptops."
+   },
+   {
+    "start": 68.0,
+    "end": 74.08,
+    "text": "Visitors can use the guest Wi-Fi called Northwind Guest, which resets every day at midnight."
+   },
+   {
+    "start": 75.92,
+    "end": 81.28,
+    "text": "Your account will be reviewed after 90 days and unused licenses will be removed."
+   },
+   {
+    "start": 81.28,
+    "end": 90.0,
+    "text": "That is all for today. Please sign the equipment form before you leave."
+   }
+  ]
+ }
+}

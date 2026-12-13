@@ -29,3 +29,6 @@ results.csv
 # HuggingFace & Torch cache
 .cache/
 huggingface/
+
+# generated test audio (rebuild with eval/make_audio_corpus.py)
+eval/corpus_audio/
