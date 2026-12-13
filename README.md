@@ -56,6 +56,10 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. The reranker ad
 
 Each answer shows a retrieval confidence (low, uncertain, high) taken from the reranker score of the chunks it used. In a 130-question study the score separated answerable from unanswerable questions well (AUROC 0.942) but not correct from wrong answers (AUROC 0.607), so it is a retrieval signal, not a correctness score. An optional early refusal (`LOW_CONFIDENCE_REFUSAL`, threshold `TRUST_REFUSE_BELOW=-5`) skips the grader call when the retrieved text is far from the question: 9/13 unanswerable questions were refused early in the pipeline test, 2 previously correct answers got worse in that run, 0 of them because of the early refusal, and it is off by default because the rule I set before the run counts any loss. The threshold was chosen from the same questions it was measured on.
 
+## Semantic cache
+
+An optional in-memory cache (`SEMANTIC_CACHE=true`, off by default) reuses an answer when a new question means the same as an earlier one. A hit needs similar embeddings, the same numbers, the same current-or-historical intent, and a YES from a small LLM check; any error is a miss, and indexing or removing a document empties it. On 20 paraphrase pairs it recognised 20; on 20 near-miss pairs (for example Floor 2 vs Floor 3, heavy vs light) it served a wrong answer 0 times, while similarity alone would have matched 15 of them. Rule fixed before the run: keep. It is off by default so it cannot change the numbers of the other evaluations.
+
 ## Honest limitations
 
 - Only 25 of the 100 golden items were manually checked by me against the source documents (the other 75 are not verified yet). A separate 35-question hold-out set, written after the fixes and never used for tuning, is reported in section 9 of the report (its items are validator-grounded but not hand-verified). Several fixes were tuned on questions I had already seen, and the report marks which numbers are dev-set and which are blind.

@@ -129,7 +129,7 @@ def build_graph(force_recompile: bool = False):
     return _compiled_graph
 
 
-def stream_answer(
+def _stream_answer_uncached(
     question: str,
     thread_id: str
 ) -> Generator[Dict[str, Any], None, None]:
@@ -320,3 +320,63 @@ def stream_answer(
         "final_answer": final_answer,
         "trace": accumulated_trace
     }
+
+
+def stream_answer(
+    question: str,
+    thread_id: str
+) -> Generator[Dict[str, Any], None, None]:
+    """Public entry point. With SEMANTIC_CACHE off (the default) this is exactly the uncached pipeline."""
+    from agentic_rag import semantic_cache as sc
+
+    if not sc.is_enabled():
+        yield from _stream_answer_uncached(question, thread_id)
+        return
+
+    cache = sc.get_cache()
+    scope = sc.corpus_fingerprint()
+    decision = {"hit": False, "stage": "no_scope", "similarity": None, "verify_calls": 0, "entry": None}
+    if scope is not None:
+        decision = cache.decide(question, scope)
+
+    if decision["hit"]:
+        entry = decision["entry"]
+        trace = dict(entry["trace"])
+        trace["llm_calls"] = decision["verify_calls"]
+        trace["semantic_cache"] = {"hit": True, "similarity": decision["similarity"], "matched_question": entry["question"]}
+        yield {"type": "status", "content": "Answer found in the semantic cache"}
+        yield {"type": "done", "final_answer": entry["final_answer"], "trace": trace}
+        try:
+            log_query({
+                "ts_utc": None,
+                "question_hash": question_hash(question),
+                "question_text": question,
+                "latency_ms": 0.0,
+                "llm_calls": decision["verify_calls"],
+                "cache_hits": 1,
+                "retrieval_mode": "hybrid" if is_hybrid_enabled() else "dense",
+                "rerank": is_rerank_enabled(),
+                "include_superseded": bool(trace.get("include_superseded", False)),
+                "injection_flags_count": 0,
+                "sufficient": True,
+                "refused": False,
+                "retried": False,
+                "sources_count": len(trace.get("sources_used", [])),
+                "error": None,
+            })
+        except Exception:
+            pass
+        return
+
+    done_event = None
+    for event in _stream_answer_uncached(question, thread_id):
+        if event.get("type") == "done":
+            done_event = event
+            if isinstance(event.get("trace"), dict):
+                event["trace"]["semantic_cache"] = {"hit": False, "stage": decision["stage"], "similarity": decision["similarity"]}
+        yield event
+    if done_event is not None and scope is not None:
+        try:
+            cache.store(question, scope, done_event.get("final_answer") or "", done_event.get("trace") or {})
+        except Exception:
+            pass
