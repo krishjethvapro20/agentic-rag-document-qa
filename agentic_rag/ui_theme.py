@@ -144,4 +144,7 @@ textarea:focus, input[type="text"]:focus { border-color: #5865f2 !important; }
 .prose table { table-layout: auto; }
 .prose th, .prose td { padding: 8px 6px !important; }
 .prose td code { white-space: normal; word-break: break-all; }
+
+/* User bubble: no underline, no link colour */
+[class*="user"] p, [class*="user"] span, [class*="user"] div { text-decoration: none !important; border-bottom: none !important; color: #ffffff !important; }
 """
