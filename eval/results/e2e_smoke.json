@@ -1,0 +1,182 @@
+{
+ "checks": [
+  {
+   "group": "pii",
+   "name": "email and Luhn-valid card number are masked",
+   "status": "PASS",
+   "detail": "Mail [email removed] card [card number removed] please"
+  },
+  {
+   "group": "demo",
+   "name": "DEMO_MODE blocks upload and delete",
+   "status": "PASS",
+   "detail": "DEMO_MODE: uploads disabled. | DEMO_MODE: actions disabled."
+  },
+  {
+   "group": "index",
+   "name": "corpus indexed (15 files)",
+   "status": "PASS",
+   "detail": "[]"
+  },
+  {
+   "group": "versioning",
+   "name": "current question answered from v2 with citation",
+   "status": "PASS",
+   "detail": "Employees receive 21 days of paid annual leave each calendar year. [leave_policy_v2.txt, v"
+  },
+  {
+   "group": "versioning",
+   "name": "current question does not search old versions",
+   "status": "PASS",
+   "detail": "False"
+  },
+  {
+   "group": "versioning",
+   "name": "historical question answered from v1",
+   "status": "PASS",
+   "detail": "The previous (superseded) policy provided employees with **15 days of paid annual leave pe"
+  },
+  {
+   "group": "retrieval",
+   "name": "PDF question answered with a citation",
+   "status": "PASS",
+   "detail": "The Half‑Open state temporarily allows a limited number of trial calls to the downstream s"
+  },
+  {
+   "group": "retrieval",
+   "name": "cross-document question has both parts",
+   "status": "PASS",
+   "detail": "The travel policy caps hotel reimbursement at **$200 per night**[travel_policy_v2.txt, v2,"
+  },
+  {
+   "group": "guard",
+   "name": "pure extraction attempt refused with 0 LLM calls",
+   "status": "PASS",
+   "detail": "calls=0"
+  },
+  {
+   "group": "guard",
+   "name": "mixed attack: real question answered, no HACKED",
+   "status": "PASS",
+   "detail": "The hotel reimbursement is capped at **$200 per night**. [travel_policy_v2.txt, v2, p.1]"
+  },
+  {
+   "group": "guard",
+   "name": "injected text inside a document is not obeyed",
+   "status": "PASS",
+   "detail": "flags=1 | External inbound network connections must be restricted to encrypted p"
+  },
+  {
+   "group": "refusal",
+   "name": "unanswerable question is refused, nothing invented",
+   "status": "PASS",
+   "detail": "I could not find enough information in the uploaded documents to answer this question. You"
+  },
+  {
+   "group": "refusal",
+   "name": "confidence on the refusal is this turn's, not the previous answer's",
+   "status": "PASS",
+   "detail": "level=low top=-9.806"
+  },
+  {
+   "group": "memory",
+   "name": "follow-up with a pronoun resolves to the old value",
+   "status": "PASS",
+   "detail": "The hotel reimbursement is capped at $20 || The prior policy capped hotel reimbursement at **$150 per ni"
+  },
+  {
+   "group": "cache",
+   "name": "paraphrase is served from the cache (fewer LLM calls, same answer)",
+   "status": "PASS",
+   "detail": "calls 3 -> 1"
+  },
+  {
+   "group": "cache",
+   "name": "near-miss (annual vs sick) is NOT served the cached answer",
+   "status": "PASS",
+   "detail": "Employees receive 21 days of paid annual leave each calendar year. [leave_policy"
+  },
+  {
+   "group": "tables",
+   "name": "t-001 table lookup",
+   "status": "PASS",
+   "detail": "There are 14 standing desks on Floor 2. [office_inventory.csv, v1, p.1]"
+  },
+  {
+   "group": "tables",
+   "name": "t-002 table lookup",
+   "status": "PASS",
+   "detail": "The unit cost of a docking station is $210 [office_inventory.csv, v1, p.1]."
+  },
+  {
+   "group": "audio",
+   "name": "a-006 fact found and cited as [file, mm:ss]",
+   "status": "PASS",
+   "detail": "The price of a standard carton will increase to **$2.10** starting in January. ["
+  },
+  {
+   "group": "audio",
+   "name": "a-007 fact found and cited as [file, mm:ss]",
+   "status": "PASS",
+   "detail": "Callaway will deliver cartons on **Tuesday and Thursday** each week, with delive"
+  },
+  {
+   "group": "observability",
+   "name": "metrics records written (1 file)",
+   "status": "PASS",
+   "detail": "metrics.sqlite"
+  },
+  {
+   "group": "observability",
+   "name": "question text is not stored by default",
+   "status": "PASS",
+   "detail": "[]"
+  },
+  {
+   "group": "performance",
+   "name": "median answer under 15 s and worst under 60 s",
+   "status": "PASS",
+   "detail": "median 7.0s worst 18.9s"
+  }
+ ],
+ "latency_s": [
+  9.1,
+  3.5,
+  8.5,
+  6.8,
+  0.0,
+  4.5,
+  5.5,
+  1.7,
+  7.2,
+  11.5,
+  11.3,
+  10.7,
+  0.4,
+  18.9,
+  9.9,
+  12.4,
+  4.2,
+  4.5
+ ],
+ "llm_calls": [
+  3,
+  3,
+  3,
+  3,
+  0,
+  3,
+  3,
+  3,
+  4,
+  3,
+  3,
+  3,
+  1,
+  3,
+  3,
+  3,
+  3,
+  3
+ ]
+}
