@@ -28,6 +28,14 @@ class PlannerOutput(BaseModel):
     )
 
 
+class RoutedPlannerOutput(PlannerOutput):
+    """Planner output with a routing decision (used only when DIRECT_ROUTE is on)."""
+    route: str = Field(
+        default="docs",
+        description="One of: docs, history, general. Use docs whenever unsure.",
+    )
+
+
 class SubQueryGrade(BaseModel):
     """Relevance evaluation for a single sub-query against its retrieved chunks."""
     sub_query_id: str = Field(
@@ -134,6 +142,9 @@ class AgentState(TypedDict):
 
     # Guard refusal set by planner when the query is an extraction attempt
     guard_refusal: bool
+
+    # Routing decision from the planner: docs (default), history or general
+    route: str
 
     # Contexts the generator actually saw (after conflict resolution), for faithfulness judging
     final_contexts: List[Dict[str, Any]]
