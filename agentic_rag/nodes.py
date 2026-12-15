@@ -10,6 +10,7 @@ Implements computation nodes and conditional routing for the Agentic RAG graph:
 6. `generate_node`: Synthesizes final answer with citations directly from relevant parent chunks (Main LLM).
 """
 
+import os
 import re
 import logging
 from typing import List, Dict, Any, Literal, Optional, Type
@@ -32,6 +33,7 @@ from agentic_rag.ingestion import retrieve_parents
 from agentic_rag.state import (
     AgentState,
     PlannerOutput,
+    RoutedPlannerOutput,
     BatchGradeOutput,
     BatchReframeOutput,
 )
@@ -59,6 +61,150 @@ def detect_historical_query(text: str) -> bool:
     Uses word-boundary regex to avoid false positives (e.g., "threshold" must NOT match).
     """
     return bool(_HISTORICAL_QUERY_RE.search(text))
+
+
+# =====================================================================
+# DIRECT ROUTING (general / history answers without document retrieval)
+# =====================================================================
+
+GENERAL_LABEL = "General knowledge (not from your uploaded documents): "
+DIRECT_HISTORY_TOKEN_BUDGET = 2500
+DIRECT_MESSAGE_CHAR_CAP = 1200
+_VALID_ROUTES = ("docs", "history", "general")
+
+_DOCS_ONLY_RE = re.compile(
+    r"\b(?:"
+    r"(?:only|just)\s+(?:(?:from|using|based\s+on)\s+)?(?:the\s+|my\s+|these\s+|this\s+)?(?:uploaded\s+)?(?:documents?|docs?|files?|pdfs?|sources?)"
+    r"|(?:from|in|according\s+to|based\s+on)\s+(?:the|my)\s+(?:uploaded\s+)?(?:documents?|docs?|files?|pdfs?)"
+    r"|sirf\s+(?:\w+\s+)?(?:documents?|docs?|files?)\s*(?:se|me|mein)"
+    r"|(?:documents?|docs?|files?)\s+(?:se|mein|me)\s+hi"
+    r")\b",
+    re.IGNORECASE,
+)
+
+_ROUTE_PROMPT = (
+    "\nROUTING (also output the field 'route'):\n"
+    "- 'docs' (DEFAULT, use whenever unsure): the answer may be in the user's uploaded documents. "
+    "Use it for ANY question about a file, policy, rule, number, limit, person, company, version, table or audio, "
+    "even if it looks like general knowledge (for example 'how many months of leave do employees get').\n"
+    "- 'history': the question is only about this conversation itself (for example 'what did I ask first', "
+    "'repeat your last answer', 'summarize our chat'). Never use 'history' if the answer needs facts from the documents.\n"
+    "- 'general': plain common knowledge or simple math that needs no document and is not about any file, policy, "
+    "company, person, number or version (for example 'how many months are in a year', 'capital of France').\n"
+)
+
+
+def is_direct_route_enabled() -> bool:
+    return os.getenv("DIRECT_ROUTE", "false").strip().lower() in ("1", "true", "yes", "on")
+
+
+def wants_docs_only(text: str) -> bool:
+    """True when the user explicitly asks to answer only from the uploaded documents."""
+    return bool(_DOCS_ONLY_RE.search(text or ""))
+
+
+def normalize_route(value: Any) -> str:
+    route = str(value or "").strip().lower()
+    return route if route in _VALID_ROUTES else "docs"
+
+
+def planner_route_key(state: Dict[str, Any]) -> Optional[str]:
+    """Which branch to take right after the planner, or None to run retrieval."""
+    if state.get("guard_refusal"):
+        return "guard_end"
+    if state.get("route") in ("general", "history"):
+        return "direct"
+    return None
+
+
+def _history_text(messages: Any) -> str:
+    """Earlier chat turns: newest first until the token budget is used, returned oldest first."""
+    from agentic_rag.memory import count_tokens
+
+    prior = list(messages or [])
+    if prior and getattr(prior[-1], "type", "") == "human":
+        prior = prior[:-1]
+    lines = []
+    used = 0
+    for msg in reversed(prior):
+        role = "User" if getattr(msg, "type", "") == "human" else "Assistant"
+        content = msg.content if isinstance(msg.content, str) else str(msg.content)
+        if len(content) > DIRECT_MESSAGE_CHAR_CAP:
+            content = content[:DIRECT_MESSAGE_CHAR_CAP] + " ..."
+        line = f"{role}: {content}"
+        cost = count_tokens(line) + 4
+        if used + cost > DIRECT_HISTORY_TOKEN_BUDGET:
+            break
+        lines.append(line)
+        used += cost
+    lines.reverse()
+    return "\n".join(lines)
+
+
+def answer_direct_node(state: AgentState) -> Dict[str, Any]:
+    """Answers general or chat-history questions with one LLM call and no document retrieval."""
+    route = state.get("route") or "general"
+    messages = state.get("messages", [])
+    summary = state.get("summary", "") or ""
+    query = state.get("query", "") or ""
+    if not query:
+        for msg in reversed(messages):
+            if getattr(msg, "type", "") == "human":
+                query = msg.content if isinstance(msg.content, str) else str(msg.content)
+                break
+
+    history = _history_text(messages)
+
+    if route == "history":
+        system_instruction = (
+            "You answer using ONLY the conversation summary and the earlier messages shown below. "
+            "Do not use outside knowledge and do not mention documents. "
+            "If the answer is not in them, reply exactly: That is not in this chat so far. Be brief."
+        )
+    else:
+        system_instruction = (
+            "Answer the question briefly from general knowledge. The user's uploaded documents were NOT searched, "
+            "so do not claim anything about them and do not add citations. Be direct and concise."
+        )
+
+    user_prompt = (
+        f"CONVERSATION SUMMARY:\n{summary if summary else 'None'}\n\n"
+        f"EARLIER MESSAGES:\n{history if history else 'None'}\n\n"
+        f"USER QUESTION:\n{query}\n\n"
+        "ANSWER:"
+    )
+
+    ok = True
+    try:
+        response = gateway_invoke(
+            messages=[
+                {"role": "system", "content": system_instruction},
+                {"role": "human", "content": user_prompt},
+            ],
+            model_type="fast",
+            temperature=0.0,
+            max_tokens=400,
+            node_name="answer_direct_node",
+        )
+        text = response.content.strip()
+    except Exception as e:
+        logger.warning(f"[answer_direct_node] LLM failed: {e}")
+        ok = False
+        text = "I could not answer that right now. Please try again."
+
+    if is_pii_redaction_enabled():
+        text, _pii_counts = redact_pii(text)
+    if ok and route != "history" and text and not text.startswith(GENERAL_LABEL):
+        text = GENERAL_LABEL + text
+
+    logger.info(f"[answer_direct_node] Route={route} | answered directly ({len(text)} chars), no retrieval.")
+    return {
+        "messages": [AIMessage(content=text)],
+        "sources_used": [],
+        "insufficient_context": False,
+        "final_contexts": [],
+        "trust": {},
+    }
 
 
 # =====================================================================
@@ -104,6 +250,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
             "version_conflicts": [],
             "injection_flags": ["user_query:extraction"],
             "guard_refusal": True,
+            "route": "docs",
             "trust": {},
             "messages": [AIMessage(content=GUARD_REFUSAL_ANSWER)],
         }
@@ -128,6 +275,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
             "guard_refusal": False,
             "injection_flags": [],
             "trust": {},
+            "route": "docs",
             "retrieval_results": [],
             "failed_sub_queries": [],
             "sub_query_results": [],
@@ -162,6 +310,12 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         f"LATEST USER QUESTION:\n{user_query}\n"
     )
 
+    use_route = is_direct_route_enabled()
+    docs_only = wants_docs_only(user_query)
+    route = "docs"
+    if use_route:
+        planner_prompt += _ROUTE_PROMPT
+
     messages = [{"role": "human", "content": planner_prompt}]
 
     try:
@@ -171,10 +325,12 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
             model_type="fast",
             temperature=0.0,
             max_tokens=300,
-            structured_output=PlannerOutput,
+            structured_output=RoutedPlannerOutput if use_route else PlannerOutput,
             node_name="planner_node",
         )
         standalone = output.standalone_query.strip() or user_query
+        if use_route:
+            route = normalize_route(getattr(output, "route", "docs"))
         sub_queries = output.sub_queries[:MAX_SUB_QUERIES]
         if not sub_queries:
             sub_queries = [standalone]
@@ -192,6 +348,31 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
     if include_superseded:
         logger.info(f"[planner_node] Historical query detected -> include_superseded=True")
 
+    if route != "docs" and (docs_only or include_superseded):
+        logger.info("[planner_node] Direct route overridden -> docs (docs-only wording or historical query)")
+        route = "docs"
+
+    if route != "docs":
+        logger.info(f"[planner_node] Route: {route} -> skipping retrieval")
+        return {
+            "query": standalone,
+            "sub_queries": [],
+            "retrieval_results": [],
+            "failed_sub_queries": [],
+            "sub_query_results": [],
+            "coverage": 0.0,
+            "retry_count": 0,
+            "insufficient_context": False,
+            "llm_call_count": 0,
+            "sources_used": [],
+            "include_superseded": False,
+            "version_conflicts": [],
+            "trust": {},
+            "guard_refusal": False,
+            "injection_flags": [],
+            "route": route,
+        }
+
     return {
         "query": standalone,
         "sub_queries": sub_queries,
@@ -208,6 +389,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         "trust": {},
         "guard_refusal": False,
         "injection_flags": [],
+        "route": "docs",
     }
 
 

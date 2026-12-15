@@ -37,6 +37,8 @@ from agentic_rag.nodes import (
     router_edge,
     reframe_node,
     generate_node,
+    answer_direct_node,
+    planner_route_key,
 )
 
 logger = logging.getLogger("agentic_rag.graph")
@@ -82,6 +84,7 @@ def build_graph(force_recompile: bool = False):
     workflow.add_node("grader", grader_node)
     workflow.add_node("reframe", reframe_node)
     workflow.add_node("generate", generate_node)
+    workflow.add_node("answer_direct", answer_direct_node)
 
     # 2. Add edges
     # START -> summarize_check -> planner
@@ -90,14 +93,15 @@ def build_graph(force_recompile: bool = False):
 
     # planner -> Map Step (parallel sub-query workers)
     def _route_after_planner(state: AgentState):
-        if state.get("guard_refusal"):
-            return "guard_end"
+        key = planner_route_key(state)
+        if key:
+            return key
         return fan_out_retrieval(state)
 
     workflow.add_conditional_edges(
         "planner",
         _route_after_planner,
-        {"guard_end": END},
+        {"guard_end": END, "direct": "answer_direct"},
     )
 
     # retrieve_worker -> Reduce Step (feeds into grader)
@@ -122,6 +126,7 @@ def build_graph(force_recompile: bool = False):
 
     # generate -> END
     workflow.add_edge("generate", END)
+    workflow.add_edge("answer_direct", END)
 
     checkpointer = get_checkpointer()
     _compiled_graph = workflow.compile(checkpointer=checkpointer)
@@ -163,6 +168,7 @@ def _stream_answer_uncached(
         "injection_flags": [],
         "final_contexts": [],
         "trust": {},
+        "route": "docs",
     }
 
     final_answer = ""
@@ -215,8 +221,12 @@ def _stream_answer_uncached(
                     accumulated_trace["sub_queries"] = sq_list
                     accumulated_trace["include_superseded"] = node_update.get("include_superseded", False)
                     accumulated_trace["version_conflicts"] = node_update.get("version_conflicts", [])
+                    accumulated_trace["route"] = node_update.get("route", "docs")
                     accumulated_trace["injection_flags"] = node_update.get("injection_flags", [])
-                    yield {"type": "status", "content": f"Searching documents ({len(sq_list)} query/queries)..."}
+                    if node_update.get("route", "docs") == "docs":
+                        yield {"type": "status", "content": f"Searching documents ({len(sq_list)} query/queries)..."}
+                    else:
+                        yield {"type": "status", "content": f"Answering directly (route: {node_update.get('route')})..."}
                     yield {
                         "type": "trace",
                         "node": "planner",
@@ -268,6 +278,16 @@ def _stream_answer_uncached(
                     accumulated_trace["sources_used"] = node_update.get("sources_used", [])
                     accumulated_trace["final_contexts"] = node_update.get("final_contexts", [])
                     accumulated_trace["trust"] = node_update.get("trust", {}) or {}
+
+                elif node_name == "answer_direct":
+                    yield {"type": "status", "content": "Writing answer (no document search needed)..."}
+                    msgs = node_update.get("messages", [])
+                    if msgs:
+                        final_answer = msgs[-1].content
+                    accumulated_trace["insufficient_context"] = False
+                    accumulated_trace["sources_used"] = []
+                    accumulated_trace["final_contexts"] = []
+                    accumulated_trace["trust"] = {}
 
     except Exception as e:
         logger.error(f"[stream_answer] Pipeline execution failed: {e}", exc_info=True)
