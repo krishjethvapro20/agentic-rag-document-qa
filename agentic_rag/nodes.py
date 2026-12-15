@@ -125,6 +125,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         return {
             "query": user_query,
             "sub_queries": [user_query],
+            "guard_refusal": False,
             "trust": {},
             "retrieval_results": [],
             "failed_sub_queries": [],
@@ -204,6 +205,7 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
         "include_superseded": include_superseded,
         "version_conflicts": [],
         "trust": {},
+        "guard_refusal": False,
     }
 
 
