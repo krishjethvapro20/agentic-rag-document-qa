@@ -17,6 +17,9 @@ def main():
         print("FAIL: eval/results/routing_eval.json is missing")
         return 1
     summary = json.loads(RESULTS.read_text(encoding="utf-8"))["summary"]
+    if summary.get("planner_failures", 1) > 0:
+        print("FAIL: results are invalid, the planner LLM call failed for some items (rerun the eval)")
+        return 1
     problems = []
     if summary["docs_to_nondoc"] > 0:
         problems.append(f"{summary['docs_to_nondoc']} document question(s) were routed to general/history (must be 0)")
