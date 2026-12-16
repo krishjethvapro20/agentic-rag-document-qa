@@ -205,6 +205,13 @@ def format_trace_markdown(trace: Dict[str, Any]) -> str:
             for sq in sub_queries:
                 lines.append(f"  - `{sq}`")
 
+    # Direct routes (general / history) skip retrieval, so coverage does not apply
+    route = trace.get("route", "docs")
+    if route in ("general", "history"):
+        lines.append(f"- **Route:** `{route}` (no documents searched)")
+        lines.append(f"- **Logical LLM Calls:** `{llm_calls}`")
+        return "\n".join(lines)
+
     # Coverage & Retries
     retry_label = f"Yes ({retries} self-correction attempt)" if retries > 0 else "No (first pass passed)"
     if sq_results:
