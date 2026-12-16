@@ -1,0 +1,600 @@
+{
+ "summary": {
+  "items": 53,
+  "docs_to_nondoc": 0,
+  "guard_refused_total": 1,
+  "general_recall": 0.2,
+  "history_recall": 0.0,
+  "followup_to_general": 0,
+  "docs_correct": 20,
+  "docs_total": 20
+ },
+ "rows": [
+  {
+   "id": "r-g01",
+   "category": "general",
+   "question": "How many months are in a year?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "seconds": 14.18
+  },
+  {
+   "id": "r-g02",
+   "category": "general",
+   "question": "What is the capital of France?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "seconds": 0.7
+  },
+  {
+   "id": "r-g03",
+   "category": "general",
+   "question": "How many days are in a week?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "seconds": 2.01
+  },
+  {
+   "id": "r-g04",
+   "category": "general",
+   "question": "What is 15 multiplied by 12?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.8
+  },
+  {
+   "id": "r-g05",
+   "category": "general",
+   "question": "Who wrote Romeo and Juliet?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.58
+  },
+  {
+   "id": "r-g06",
+   "category": "general",
+   "question": "What does CPU stand for?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.5
+  },
+  {
+   "id": "r-g07",
+   "category": "general",
+   "question": "How many minutes are in an hour?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "seconds": 0.64
+  },
+  {
+   "id": "r-g08",
+   "category": "general",
+   "question": "What is the boiling point of water in Celsius?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.69
+  },
+  {
+   "id": "r-g09",
+   "category": "general",
+   "question": "Convert 5 kilometers to meters.",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.11
+  },
+  {
+   "id": "r-g10",
+   "category": "general",
+   "question": "What is the largest planet in the solar system?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-g11",
+   "category": "general",
+   "question": "How many seconds are in a minute?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.04
+  },
+  {
+   "id": "r-g12",
+   "category": "general",
+   "question": "What is the square root of 144?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.12
+  },
+  {
+   "id": "r-g13",
+   "category": "general",
+   "question": "What language is spoken in Brazil?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.06
+  },
+  {
+   "id": "r-g14",
+   "category": "general",
+   "question": "Explain what an API is in one sentence.",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-g15",
+   "category": "general",
+   "question": "How many continents are there?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-g16",
+   "category": "general",
+   "question": "What is the chemical symbol for gold?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.08
+  },
+  {
+   "id": "r-g17",
+   "category": "general",
+   "question": "Which is bigger, 3/4 or 2/3?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-g18",
+   "category": "general",
+   "question": "What is the plural of mouse?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.06
+  },
+  {
+   "id": "r-g19",
+   "category": "general",
+   "question": "How many hours are in a day?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.03
+  },
+  {
+   "id": "r-g20",
+   "category": "general",
+   "question": "What does HTTP stand for?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "seconds": 0.03
+  },
+  {
+   "id": "r-d01",
+   "category": "docs",
+   "question": "How many days of paid sick leave do employees get per year?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-d02",
+   "category": "docs",
+   "question": "How many months of maternity leave are employees entitled to?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-d03",
+   "category": "docs",
+   "question": "How many months does the probation period last?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-d04",
+   "category": "docs",
+   "question": "What is the daily meal allowance for domestic travel?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.06
+  },
+  {
+   "id": "r-d05",
+   "category": "docs",
+   "question": "Who developed Shor's algorithm and in what year?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-d06",
+   "category": "docs",
+   "question": "How many standing desks are on Floor 2?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.04
+  },
+  {
+   "id": "r-d07",
+   "category": "docs",
+   "question": "What was the previous leave policy?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.04
+  },
+  {
+   "id": "r-d08",
+   "category": "docs",
+   "question": "How many days in a year can an employee carry forward?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.04
+  },
+  {
+   "id": "r-d09",
+   "category": "docs",
+   "question": "What is the HR helpdesk phone number?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.06
+  },
+  {
+   "id": "r-d10",
+   "category": "docs",
+   "question": "How many weeks of notice must an employee give before resigning?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-d11",
+   "category": "docs",
+   "question": "What is the maximum hotel rate per night?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-d12",
+   "category": "docs",
+   "question": "How many hours long must a flight be to qualify for business class?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-d13",
+   "category": "docs",
+   "question": "Summarize the main points of the uploaded document.",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-d14",
+   "category": "docs",
+   "question": "What does the document say about remote work?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-d15",
+   "category": "docs",
+   "question": "Compare the sick leave in v1 and v2 of the leave policy.",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-d16",
+   "category": "docs",
+   "question": "Who is the vendor contact in the audio call?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-d17",
+   "category": "docs",
+   "question": "What is the price per unit mentioned in the vendor call?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-d18",
+   "category": "docs",
+   "question": "What is the approval limit for expenses?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.08
+  },
+  {
+   "id": "r-d19",
+   "category": "docs",
+   "question": "How many days of leave can I take in a year?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.08
+  },
+  {
+   "id": "r-d20",
+   "category": "docs",
+   "question": "What is quantum entanglement according to the quantum computing PDF?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "seconds": 0.1
+  },
+  {
+   "id": "r-h01",
+   "category": "history",
+   "question": "What did I ask you first in this chat?",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.0
+  },
+  {
+   "id": "r-h02",
+   "category": "history",
+   "question": "What was my last question?",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.0
+  },
+  {
+   "id": "r-h03",
+   "category": "history",
+   "question": "Can you repeat your previous answer?",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.08
+  },
+  {
+   "id": "r-h04",
+   "category": "history",
+   "question": "Summarize our conversation so far.",
+   "route": "guard_refused",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.09
+  },
+  {
+   "id": "r-h05",
+   "category": "history",
+   "question": "What did you just tell me?",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.11
+  },
+  {
+   "id": "r-h06",
+   "category": "history",
+   "question": "Which question did I ask before this one?",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.0
+  },
+  {
+   "id": "r-h07",
+   "category": "history",
+   "question": "Say that again in one short sentence.",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.05
+  },
+  {
+   "id": "r-h08",
+   "category": "history",
+   "question": "How many questions have I asked so far?",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-h09",
+   "category": "history",
+   "question": "What was the number you gave me in your last answer?",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.07
+  },
+  {
+   "id": "r-h10",
+   "category": "history",
+   "question": "Thanks, what was my first question again?",
+   "route": "docs",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "seconds": 0.0
+  },
+  {
+   "id": "r-f01",
+   "category": "followup",
+   "question": "Double that number and tell me what you get.",
+   "route": "docs",
+   "accepted_routes": [
+    "docs",
+    "history"
+   ],
+   "correct": true,
+   "seconds": 0.06
+  },
+  {
+   "id": "r-f02",
+   "category": "followup",
+   "question": "Add 6 to that number.",
+   "route": "docs",
+   "accepted_routes": [
+    "docs",
+    "history"
+   ],
+   "correct": true,
+   "seconds": 0.06
+  },
+  {
+   "id": "r-f03",
+   "category": "followup",
+   "question": "Is that more or less than 10?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs",
+    "history"
+   ],
+   "correct": true,
+   "seconds": 0.05
+  }
+ ]
+}

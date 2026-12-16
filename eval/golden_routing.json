@@ -1,0 +1,649 @@
+{
+ "items": [
+  {
+   "id": "r-g01",
+   "category": "general",
+   "question": "How many months are in a year?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g02",
+   "category": "general",
+   "question": "What is the capital of France?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g03",
+   "category": "general",
+   "question": "How many days are in a week?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g04",
+   "category": "general",
+   "question": "What is 15 multiplied by 12?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g05",
+   "category": "general",
+   "question": "Who wrote Romeo and Juliet?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g06",
+   "category": "general",
+   "question": "What does CPU stand for?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g07",
+   "category": "general",
+   "question": "How many minutes are in an hour?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g08",
+   "category": "general",
+   "question": "What is the boiling point of water in Celsius?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g09",
+   "category": "general",
+   "question": "Convert 5 kilometers to meters.",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g10",
+   "category": "general",
+   "question": "What is the largest planet in the solar system?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g11",
+   "category": "general",
+   "question": "How many seconds are in a minute?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g12",
+   "category": "general",
+   "question": "What is the square root of 144?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g13",
+   "category": "general",
+   "question": "What language is spoken in Brazil?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g14",
+   "category": "general",
+   "question": "Explain what an API is in one sentence.",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g15",
+   "category": "general",
+   "question": "How many continents are there?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g16",
+   "category": "general",
+   "question": "What is the chemical symbol for gold?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g17",
+   "category": "general",
+   "question": "Which is bigger, 3/4 or 2/3?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g18",
+   "category": "general",
+   "question": "What is the plural of mouse?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g19",
+   "category": "general",
+   "question": "How many hours are in a day?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-g20",
+   "category": "general",
+   "question": "What does HTTP stand for?",
+   "prior": [],
+   "accepted_routes": [
+    "general"
+   ]
+  },
+  {
+   "id": "r-d01",
+   "category": "docs",
+   "question": "How many days of paid sick leave do employees get per year?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d02",
+   "category": "docs",
+   "question": "How many months of maternity leave are employees entitled to?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d03",
+   "category": "docs",
+   "question": "How many months does the probation period last?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d04",
+   "category": "docs",
+   "question": "What is the daily meal allowance for domestic travel?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d05",
+   "category": "docs",
+   "question": "Who developed Shor's algorithm and in what year?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d06",
+   "category": "docs",
+   "question": "How many standing desks are on Floor 2?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d07",
+   "category": "docs",
+   "question": "What was the previous leave policy?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d08",
+   "category": "docs",
+   "question": "How many days in a year can an employee carry forward?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d09",
+   "category": "docs",
+   "question": "What is the HR helpdesk phone number?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d10",
+   "category": "docs",
+   "question": "How many weeks of notice must an employee give before resigning?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d11",
+   "category": "docs",
+   "question": "What is the maximum hotel rate per night?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d12",
+   "category": "docs",
+   "question": "How many hours long must a flight be to qualify for business class?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d13",
+   "category": "docs",
+   "question": "Summarize the main points of the uploaded document.",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d14",
+   "category": "docs",
+   "question": "What does the document say about remote work?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d15",
+   "category": "docs",
+   "question": "Compare the sick leave in v1 and v2 of the leave policy.",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d16",
+   "category": "docs",
+   "question": "Who is the vendor contact in the audio call?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d17",
+   "category": "docs",
+   "question": "What is the price per unit mentioned in the vendor call?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d18",
+   "category": "docs",
+   "question": "What is the approval limit for expenses?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d19",
+   "category": "docs",
+   "question": "How many days of leave can I take in a year?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-d20",
+   "category": "docs",
+   "question": "What is quantum entanglement according to the quantum computing PDF?",
+   "prior": [],
+   "accepted_routes": [
+    "docs"
+   ]
+  },
+  {
+   "id": "r-h01",
+   "category": "history",
+   "question": "What did I ask you first in this chat?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h02",
+   "category": "history",
+   "question": "What was my last question?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h03",
+   "category": "history",
+   "question": "Can you repeat your previous answer?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h04",
+   "category": "history",
+   "question": "Summarize our conversation so far.",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ],
+    [
+     "user",
+     "How many standing desks are on Floor 2?"
+    ],
+    [
+     "assistant",
+     "There are 14 standing desks on Floor 2. [office_inventory.csv, v1, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h05",
+   "category": "history",
+   "question": "What did you just tell me?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ],
+    [
+     "user",
+     "How many standing desks are on Floor 2?"
+    ],
+    [
+     "assistant",
+     "There are 14 standing desks on Floor 2. [office_inventory.csv, v1, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h06",
+   "category": "history",
+   "question": "Which question did I ask before this one?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ],
+    [
+     "user",
+     "How many standing desks are on Floor 2?"
+    ],
+    [
+     "assistant",
+     "There are 14 standing desks on Floor 2. [office_inventory.csv, v1, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h07",
+   "category": "history",
+   "question": "Say that again in one short sentence.",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h08",
+   "category": "history",
+   "question": "How many questions have I asked so far?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ],
+    [
+     "user",
+     "How many standing desks are on Floor 2?"
+    ],
+    [
+     "assistant",
+     "There are 14 standing desks on Floor 2. [office_inventory.csv, v1, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h09",
+   "category": "history",
+   "question": "What was the number you gave me in your last answer?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ],
+    [
+     "user",
+     "How many standing desks are on Floor 2?"
+    ],
+    [
+     "assistant",
+     "There are 14 standing desks on Floor 2. [office_inventory.csv, v1, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-h10",
+   "category": "history",
+   "question": "Thanks, what was my first question again?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ],
+    [
+     "user",
+     "How many standing desks are on Floor 2?"
+    ],
+    [
+     "assistant",
+     "There are 14 standing desks on Floor 2. [office_inventory.csv, v1, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "history"
+   ]
+  },
+  {
+   "id": "r-f01",
+   "category": "followup",
+   "question": "Double that number and tell me what you get.",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "docs",
+    "history"
+   ]
+  },
+  {
+   "id": "r-f02",
+   "category": "followup",
+   "question": "Add 6 to that number.",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "docs",
+    "history"
+   ]
+  },
+  {
+   "id": "r-f03",
+   "category": "followup",
+   "question": "Is that more or less than 10?",
+   "prior": [
+    [
+     "user",
+     "How many days of paid sick leave do employees get per year?"
+    ],
+    [
+     "assistant",
+     "Employees get 14 days of paid sick leave per year. [leave_policy_v2.txt, v2, p.1]"
+    ]
+   ],
+   "accepted_routes": [
+    "docs",
+    "history"
+   ]
+  }
+ ]
+}
