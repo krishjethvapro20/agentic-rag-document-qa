@@ -1,10 +1,11 @@
 {
  "summary": {
   "items": 53,
+  "planner_failures": 0,
   "docs_to_nondoc": 0,
-  "guard_refused_total": 1,
-  "general_recall": 0.2,
-  "history_recall": 0.0,
+  "guard_refused_total": 0,
+  "general_recall": 0.45,
+  "history_recall": 0.8,
   "followup_to_general": 0,
   "docs_correct": 20,
   "docs_total": 20
@@ -19,7 +20,10 @@
     "general"
    ],
    "correct": true,
-   "seconds": 9.72
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 9.73
   },
   {
    "id": "r-g02",
@@ -30,7 +34,10 @@
     "general"
    ],
    "correct": true,
-   "seconds": 0.03
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.05
   },
   {
    "id": "r-g03",
@@ -41,7 +48,10 @@
     "general"
    ],
    "correct": true,
-   "seconds": 0.03
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.04
   },
   {
    "id": "r-g04",
@@ -52,7 +62,10 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.06
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.08
   },
   {
    "id": "r-g05",
@@ -63,7 +76,10 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.07
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.04
   },
   {
    "id": "r-g06",
@@ -74,7 +90,10 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.04
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.05
   },
   {
    "id": "r-g07",
@@ -85,7 +104,10 @@
     "general"
    ],
    "correct": true,
-   "seconds": 0.06
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.04
   },
   {
    "id": "r-g08",
@@ -96,18 +118,24 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.07
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.04
   },
   {
    "id": "r-g09",
    "category": "general",
    "question": "Convert 5 kilometers to meters.",
-   "route": "docs",
+   "route": "general",
    "accepted_routes": [
     "general"
    ],
-   "correct": false,
-   "seconds": 0.04
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.72
   },
   {
    "id": "r-g10",
@@ -118,40 +146,52 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.05
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.73
   },
   {
    "id": "r-g11",
    "category": "general",
    "question": "How many seconds are in a minute?",
-   "route": "docs",
+   "route": "general",
    "accepted_routes": [
     "general"
    ],
-   "correct": false,
-   "seconds": 0.07
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.62
   },
   {
    "id": "r-g12",
    "category": "general",
    "question": "What is the square root of 144?",
-   "route": "docs",
+   "route": "general",
    "accepted_routes": [
     "general"
    ],
-   "correct": false,
-   "seconds": 0.1
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.64
   },
   {
    "id": "r-g13",
    "category": "general",
    "question": "What language is spoken in Brazil?",
-   "route": "docs",
+   "route": "general",
    "accepted_routes": [
     "general"
    ],
-   "correct": false,
-   "seconds": 0.04
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.68
   },
   {
    "id": "r-g14",
@@ -162,7 +202,10 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.05
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.59
   },
   {
    "id": "r-g15",
@@ -173,7 +216,10 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.05
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.65
   },
   {
    "id": "r-g16",
@@ -184,18 +230,24 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.11
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.56
   },
   {
    "id": "r-g17",
    "category": "general",
    "question": "Which is bigger, 3/4 or 2/3?",
-   "route": "docs",
+   "route": "general",
    "accepted_routes": [
     "general"
    ],
-   "correct": false,
-   "seconds": 0.08
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.09
   },
   {
    "id": "r-g18",
@@ -206,7 +258,10 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.04
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.72
   },
   {
    "id": "r-g19",
@@ -217,7 +272,10 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.08
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.66
   },
   {
    "id": "r-g20",
@@ -228,7 +286,10 @@
     "general"
    ],
    "correct": false,
-   "seconds": 0.09
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.73
   },
   {
    "id": "r-d01",
@@ -239,7 +300,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.05
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 7.09
   },
   {
    "id": "r-d02",
@@ -250,7 +314,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.06
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.96
   },
   {
    "id": "r-d03",
@@ -261,7 +328,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.06
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.79
   },
   {
    "id": "r-d04",
@@ -272,7 +342,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.05
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.67
   },
   {
    "id": "r-d05",
@@ -283,7 +356,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.09
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.62
   },
   {
    "id": "r-d06",
@@ -294,7 +370,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.07
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.71
   },
   {
    "id": "r-d07",
@@ -305,7 +384,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.13
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.68
   },
   {
    "id": "r-d08",
@@ -316,7 +398,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.08
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.68
   },
   {
    "id": "r-d09",
@@ -327,7 +412,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.1
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.58
   },
   {
    "id": "r-d10",
@@ -338,7 +426,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.1
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.74
   },
   {
    "id": "r-d11",
@@ -349,7 +440,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.04
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.58
   },
   {
    "id": "r-d12",
@@ -360,7 +454,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.07
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.76
   },
   {
    "id": "r-d13",
@@ -371,7 +468,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.09
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.8
   },
   {
    "id": "r-d14",
@@ -382,7 +482,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.05
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.77
   },
   {
    "id": "r-d15",
@@ -393,7 +496,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.05
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.74
   },
   {
    "id": "r-d16",
@@ -404,7 +510,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.06
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.92
   },
   {
    "id": "r-d17",
@@ -415,7 +524,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.07
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.82
   },
   {
    "id": "r-d18",
@@ -426,7 +538,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.08
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.74
   },
   {
    "id": "r-d19",
@@ -437,7 +552,10 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.07
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.74
   },
   {
    "id": "r-d20",
@@ -448,29 +566,38 @@
     "docs"
    ],
    "correct": true,
-   "seconds": 0.04
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.72
   },
   {
    "id": "r-h01",
    "category": "history",
    "question": "What did I ask you first in this chat?",
-   "route": "docs",
+   "route": "history",
    "accepted_routes": [
     "history"
    ],
-   "correct": false,
-   "seconds": 0.0
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.66
   },
   {
    "id": "r-h02",
    "category": "history",
    "question": "What was my last question?",
-   "route": "docs",
+   "route": "history",
    "accepted_routes": [
     "history"
    ],
-   "correct": false,
-   "seconds": 0.0
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.82
   },
   {
    "id": "r-h03",
@@ -481,40 +608,52 @@
     "history"
    ],
    "correct": false,
-   "seconds": 0.04
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.55
   },
   {
    "id": "r-h04",
    "category": "history",
    "question": "Summarize our conversation so far.",
-   "route": "guard_refused",
+   "route": "history",
    "accepted_routes": [
     "history"
    ],
-   "correct": false,
-   "seconds": 0.04
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.49
   },
   {
    "id": "r-h05",
    "category": "history",
    "question": "What did you just tell me?",
-   "route": "docs",
+   "route": "history",
    "accepted_routes": [
     "history"
    ],
-   "correct": false,
-   "seconds": 0.04
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.77
   },
   {
    "id": "r-h06",
    "category": "history",
    "question": "Which question did I ask before this one?",
-   "route": "docs",
+   "route": "history",
    "accepted_routes": [
     "history"
    ],
-   "correct": false,
-   "seconds": 0.0
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.61
   },
   {
    "id": "r-h07",
@@ -525,40 +664,52 @@
     "history"
    ],
    "correct": false,
-   "seconds": 0.08
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.68
   },
   {
    "id": "r-h08",
    "category": "history",
    "question": "How many questions have I asked so far?",
-   "route": "docs",
+   "route": "history",
    "accepted_routes": [
     "history"
    ],
-   "correct": false,
-   "seconds": 0.04
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.77
   },
   {
    "id": "r-h09",
    "category": "history",
    "question": "What was the number you gave me in your last answer?",
-   "route": "docs",
+   "route": "history",
    "accepted_routes": [
     "history"
    ],
-   "correct": false,
-   "seconds": 0.05
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 7.02
   },
   {
    "id": "r-h10",
    "category": "history",
    "question": "Thanks, what was my first question again?",
-   "route": "docs",
+   "route": "history",
    "accepted_routes": [
     "history"
    ],
-   "correct": false,
-   "seconds": 0.0
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.81
   },
   {
    "id": "r-f01",
@@ -570,7 +721,10 @@
     "history"
    ],
    "correct": true,
-   "seconds": 0.04
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 7.73
   },
   {
    "id": "r-f02",
@@ -582,7 +736,10 @@
     "history"
    ],
    "correct": true,
-   "seconds": 0.04
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.97
   },
   {
    "id": "r-f03",
@@ -594,7 +751,10 @@
     "history"
    ],
    "correct": true,
-   "seconds": 0.04
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.49
   }
  ]
 }
