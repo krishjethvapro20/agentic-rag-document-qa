@@ -20,7 +20,9 @@ _OWN_MESSAGES_RE = re.compile(
     r"|\bwhat\s+i\s+(?:asked|said|told|wrote|typed)\b"
     r"|\bwhat\s+(?:have|had)\s+i\s+(?:asked|said|told|written|typed)\b"
     r"|\b(?:my|the)\s+(?:first|last|previous|earlier|latest)\s+(?:question|message|query)\b"
-    r"|\b(?:first|last|previous)\s+(?:thing\s+)?i\s+(?:asked|said|told|typed)\b",
+    r"|\b(?:first|last|previous)\s+(?:thing\s+)?i\s+(?:asked|said|told|typed)\b"
+    r"|\b(?:summari[sz]e|recap)\s+(?:our|this|the|my)\s+(?:conversation|chat|discussion)\b"
+    r"|\bsummary\s+of\s+(?:our|this|the)\s+(?:conversation|chat|discussion)\b",
     re.IGNORECASE,
 )
 
