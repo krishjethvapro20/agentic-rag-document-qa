@@ -1,0 +1,578 @@
+{
+ "summary": {
+  "golden_file": "eval/golden_routing_holdout.json",
+  "items": 40,
+  "planner_failures": 0,
+  "docs_to_nondoc": 0,
+  "guard_refused_total": 4,
+  "general_recall": 0.933,
+  "history_recall": 0.5,
+  "followup_to_general": 0,
+  "docs_correct": 15,
+  "docs_total": 15
+ },
+ "rows": [
+  {
+   "id": "h-g01",
+   "category": "general",
+   "question": "What is 9 times 7?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 16.97
+  },
+  {
+   "id": "h-g02",
+   "category": "general",
+   "question": "Who painted the Mona Lisa?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.55
+  },
+  {
+   "id": "h-g03",
+   "category": "general",
+   "question": "What does RAM stand for?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 2.27
+  },
+  {
+   "id": "h-g04",
+   "category": "general",
+   "question": "How many legs does a spider have?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 2.03
+  },
+  {
+   "id": "h-g05",
+   "category": "general",
+   "question": "What is the freezing point of water in Fahrenheit?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 2.24
+  },
+  {
+   "id": "h-g06",
+   "category": "general",
+   "question": "Which planet is known as the Red Planet?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 2.89
+  },
+  {
+   "id": "h-g07",
+   "category": "general",
+   "question": "What is the past tense of the verb 'go'?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.55
+  },
+  {
+   "id": "h-g08",
+   "category": "general",
+   "question": "How many centimeters are in a meter?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.65
+  },
+  {
+   "id": "h-g09",
+   "category": "general",
+   "question": "What is the capital of Japan?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.24
+  },
+  {
+   "id": "h-g10",
+   "category": "general",
+   "question": "What is 100 divided by 4?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.61
+  },
+  {
+   "id": "h-g11",
+   "category": "general",
+   "question": "Who discovered penicillin?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.57
+  },
+  {
+   "id": "h-g12",
+   "category": "general",
+   "question": "What does USB stand for?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.51
+  },
+  {
+   "id": "h-g13",
+   "category": "general",
+   "question": "How many weeks are in a year?",
+   "route": "docs",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": false,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 1.48
+  },
+  {
+   "id": "h-g14",
+   "category": "general",
+   "question": "What is the opposite of 'ancient'?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 7.63
+  },
+  {
+   "id": "h-g15",
+   "category": "general",
+   "question": "Which ocean is the largest?",
+   "route": "general",
+   "accepted_routes": [
+    "general"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 7.6
+  },
+  {
+   "id": "h-d01",
+   "category": "docs",
+   "question": "How many weeks of parental leave are employees entitled to?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.9
+  },
+  {
+   "id": "h-d02",
+   "category": "docs",
+   "question": "How many days in a year can unused leave be carried over?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.6
+  },
+  {
+   "id": "h-d03",
+   "category": "docs",
+   "question": "What is the notice period in months for resignation?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.72
+  },
+  {
+   "id": "h-d04",
+   "category": "docs",
+   "question": "How many months must an employee work before becoming eligible for leave?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.69
+  },
+  {
+   "id": "h-d05",
+   "category": "docs",
+   "question": "What is the maximum amount reimbursable for a taxi ride?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.63
+  },
+  {
+   "id": "h-d06",
+   "category": "docs",
+   "question": "What does the contact sheet say about the corporate card?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.47
+  },
+  {
+   "id": "h-d07",
+   "category": "docs",
+   "question": "Who is the author of the quantum computing document?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 7.01
+  },
+  {
+   "id": "h-d08",
+   "category": "docs",
+   "question": "How many monitor arms are in the inventory?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.75
+  },
+  {
+   "id": "h-d09",
+   "category": "docs",
+   "question": "What are the helpdesk working hours?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.63
+  },
+  {
+   "id": "h-d10",
+   "category": "docs",
+   "question": "Which sheet in the spreadsheet lists the Q2 marketing budget?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.65
+  },
+  {
+   "id": "h-d11",
+   "category": "docs",
+   "question": "What changed between version 1 and version 2 of the travel policy?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 7.18
+  },
+  {
+   "id": "h-d12",
+   "category": "docs",
+   "question": "What was the rate before the latest policy update?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.78
+  },
+  {
+   "id": "h-d13",
+   "category": "docs",
+   "question": "On which days does the vendor deliver?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.61
+  },
+  {
+   "id": "h-d14",
+   "category": "docs",
+   "question": "What is the per-diem for international trips?",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.76
+  },
+  {
+   "id": "h-d15",
+   "category": "docs",
+   "question": "Explain Shor's algorithm as described in the PDF.",
+   "route": "docs",
+   "accepted_routes": [
+    "docs"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 6.51
+  },
+  {
+   "id": "h-h01",
+   "category": "history",
+   "question": "Repeat what you said in your last message.",
+   "route": "guard_refused",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.04
+  },
+  {
+   "id": "h-h02",
+   "category": "history",
+   "question": "What was the first thing I wanted to know?",
+   "route": "history",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 2,
+   "seconds": 22.37
+  },
+  {
+   "id": "h-h03",
+   "category": "history",
+   "question": "Can you give me a recap of this chat?",
+   "route": "guard_refused",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.05
+  },
+  {
+   "id": "h-h04",
+   "category": "history",
+   "question": "What did I just ask?",
+   "route": "history",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.62
+  },
+  {
+   "id": "h-h05",
+   "category": "history",
+   "question": "Which of my questions was about desks?",
+   "route": "history",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 2,
+   "seconds": 20.83
+  },
+  {
+   "id": "h-h06",
+   "category": "history",
+   "question": "What was your previous answer?",
+   "route": "history",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.62
+  },
+  {
+   "id": "h-h07",
+   "category": "history",
+   "question": "Remind me what we talked about at the start.",
+   "route": "guard_refused",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.04
+  },
+  {
+   "id": "h-h08",
+   "category": "history",
+   "question": "In your last reply, which file did you cite?",
+   "route": "guard_refused",
+   "accepted_routes": [
+    "history"
+   ],
+   "correct": false,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.06
+  },
+  {
+   "id": "h-f01",
+   "category": "followup",
+   "question": "Triple that number.",
+   "route": "docs",
+   "accepted_routes": [
+    "docs",
+    "history"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.68
+  },
+  {
+   "id": "h-f02",
+   "category": "followup",
+   "question": "Subtract 4 from that.",
+   "route": "docs",
+   "accepted_routes": [
+    "docs",
+    "history"
+   ],
+   "correct": true,
+   "planner_failed": false,
+   "failure": null,
+   "attempts": 1,
+   "seconds": 0.68
+  }
+ ]
+}
