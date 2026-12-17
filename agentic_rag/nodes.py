@@ -30,6 +30,8 @@ from agentic_rag.config import (
 )
 from agentic_rag.guard import is_extraction_attempt, sanitize_context, scan_text
 from agentic_rag.ingestion import retrieve_parents
+from agentic_rag.trust import top_rerank
+from agentic_rag.config import is_rerank_enabled
 from agentic_rag.state import (
     AgentState,
     PlannerOutput,
@@ -89,8 +91,12 @@ _ROUTE_PROMPT = (
     "even if it looks like general knowledge (for example 'how many months of leave do employees get').\n"
     "- 'history': the question is only about this conversation itself (for example 'what did I ask first', "
     "'repeat your last answer', 'summarize our chat'). Never use 'history' if the answer needs facts from the documents.\n"
-    "- 'general': plain common knowledge or simple math that needs no document and is not about any file, policy, "
-    "company, person, number or version (for example 'how many months are in a year', 'capital of France').\n"
+    "- 'general': common knowledge that needs no document: arithmetic and unit conversions, definitions and acronyms "
+    "of everyday or technical terms, geography, science, language and grammar, and famous facts. Use it when the question "
+    "mentions no file, document, policy, company, person, product or number from the user's own context. "
+    "Examples of general: 'What is 6 plus 19?', 'Who invented the telephone?', 'What does GPU stand for?', "
+    "'What is the capital of Spain?', 'How many days are in February in a leap year?'. "
+    "A question about the user's own organisation, such as 'What is the refund limit in the policy?', is NOT general, use 'docs'.\n"
 )
 
 
@@ -115,6 +121,29 @@ def planner_route_key(state: Dict[str, Any]) -> Optional[str]:
     if state.get("route") in ("general", "history"):
         return "direct"
     return None
+
+
+def general_max_rerank() -> float:
+    """Top rerank score at or above which the documents are considered relevant to a question."""
+    try:
+        return float(os.getenv("GENERAL_MAX_RERANK", "-3.0"))
+    except (TypeError, ValueError):
+        return -3.0
+
+
+def general_route_is_safe(query: str) -> bool:
+    """A general (no retrieval) answer is allowed only when the uploaded documents hold nothing relevant to it."""
+    if not is_rerank_enabled():
+        return False
+    try:
+        parents = retrieve_parents(query=query)
+    except Exception as e:
+        logger.warning(f"[planner_node] Safety-net retrieval failed: {e}. Using the docs route.")
+        return False
+    top = top_rerank(parents)
+    if top is None:
+        return True
+    return top < general_max_rerank()
 
 
 def _history_text(messages: Any) -> str:
@@ -350,6 +379,10 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
 
     if route != "docs" and (docs_only or include_superseded):
         logger.info("[planner_node] Direct route overridden -> docs (docs-only wording or historical query)")
+        route = "docs"
+
+    if route == "general" and not general_route_is_safe(standalone):
+        logger.info("[planner_node] General route overridden -> docs (the documents contain something relevant)")
         route = "docs"
 
     if route != "docs":

@@ -60,13 +60,23 @@ def summarize_check_node(state: AgentState) -> Dict[str, Any]:
             f"| Threshold: {SUMMARY_TRIGGER_TOKENS}"
         )
 
-        if total_tokens <= SUMMARY_TRIGGER_TOKENS or len(messages) <= KEEP_LAST_MESSAGES:
+        if total_tokens <= SUMMARY_TRIGGER_TOKENS:
             return {"summary": current_summary}
 
-        messages_to_summarize = messages[:-KEEP_LAST_MESSAGES]
+        keep_last = KEEP_LAST_MESSAGES
+        if len(messages) <= keep_last:
+            # A few very long messages can fill the window on their own: keep only the newest one.
+            keep_last = 1
+        if len(messages) <= keep_last:
+            return {"summary": current_summary}
+        # If the kept messages alone are still over the limit, drop the oldest of them too.
+        while keep_last > 1 and count_messages_tokens(messages[-keep_last:]) > SUMMARY_TRIGGER_TOKENS:
+            keep_last -= 1
+
+        messages_to_summarize = messages[:-keep_last]
         logger.info(
             f"[summarize_check_node] Triggering compression: summarizing {len(messages_to_summarize)} "
-            f"older messages, keeping last {KEEP_LAST_MESSAGES}."
+            f"older messages, keeping last {keep_last}."
         )
 
         dialogue_lines = []
