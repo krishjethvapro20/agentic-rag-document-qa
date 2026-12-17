@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+.env
+.cache
+__pycache__
+*.pyc
+data/
+data_eval/
+*.sqlite*
+logs/
+eval/corpus_audio/
+tests/
+docs/
