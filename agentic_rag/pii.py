@@ -12,6 +12,10 @@ logger = logging.getLogger("agentic_rag.pii")
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b")
 CARD_RE = re.compile(r"(?<!\d)(?:\d[ \u00a0\u202f\u2007\u2009\u2010-\u2015\u2212-]?){12,18}\d(?!\d)")
 PHONE_RES = [
+    # Indian mobile number with a country code in any common form: 91 98765 43210, (+91) 98765 43210
+    re.compile(r"(?<![\w$])\(?\+?91\)?[ \u00a0\u202f\u2007\u2009.\u2010-\u2015\u2212-]?[6-9]\d{4}[ \u00a0\u202f\u2007\u2009.\u2010-\u2015\u2212-]?\d{5}(?!\d)"),
+    # Indian mobile number with a leading trunk zero: 098765 43210
+    re.compile(r"(?<![\w$.])0[6-9]\d{4}[ \u00a0\u202f\u2007\u2009.\u2010-\u2015\u2212-]?\d{5}(?!\d)"),
     # International: +91 98765 43210, +1 (555) 123-4567, +44 20 7946 0958
     re.compile(r"(?<![\w+])\+\d{1,3}[ \u00a0\u202f\u2007\u2009.\u2010-\u2015\u2212-]?\(?\d{1,4}\)?(?:[ \u00a0\u202f\u2007\u2009.\u2010-\u2015\u2212-]?\d{2,5}){2,4}(?!\d)"),
     # 555-123-4567 and (555) 123-4567
