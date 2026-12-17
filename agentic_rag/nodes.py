@@ -31,6 +31,7 @@ from agentic_rag.config import (
 from agentic_rag.guard import is_extraction_attempt, sanitize_context, scan_text
 from agentic_rag.ingestion import retrieve_parents
 from agentic_rag.trust import top_rerank
+from agentic_rag.audio_loader import AUDIO_EXTS, mmss, start_for_page
 from agentic_rag.config import is_rerank_enabled
 from agentic_rag.state import (
     AgentState,
@@ -121,6 +122,17 @@ def planner_route_key(state: Dict[str, Any]) -> Optional[str]:
     if state.get("route") in ("general", "history"):
         return "direct"
     return None
+
+
+def format_source_label(src: Any, page: Any) -> str:
+    """Label of a cited source: audio files show the mm:ss of the window start, other files show the page."""
+    name = str(src or "document")
+    if name.lower().endswith(AUDIO_EXTS):
+        try:
+            return f"{name} ({mmss(start_for_page(int(page)))})"
+        except (TypeError, ValueError):
+            pass
+    return f"{name} (p.{page})"
 
 
 def general_max_rerank() -> float:
@@ -1031,7 +1043,7 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
             context_blocks.append(f"--- [SOURCE: {src} | VERSION: {version} | STATUS: {status} | PAGE: {page}] ---\n{text}\n")
         else:
             context_blocks.append(f"--- [Document: {src}, Page: {page}] ---\n{text}\n")
-        source_label = f"{src} (p.{page})"
+        source_label = format_source_label(src, page)
         if source_label not in sources_used:
             sources_used.append(source_label)
 
