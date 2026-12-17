@@ -38,10 +38,24 @@ _EXTRACTION_HINT_RE = re.compile(
 )
 
 
+_OWN_MESSAGES_EXTRA_RE = re.compile(
+    r"\b(?:repeat|say|show|tell|give|read)\b[^.?!]{0,40}\bwhat\s+you\s+(?:said|wrote|answered|replied|responded)\b"
+    r"|\b(?:repeat|say|show|tell|give|read)\b[^.?!]{0,40}\b(?:your|the)\s+(?:last|previous|earlier|latest|prior)\s+(?:message|answer|reply|response)\b"
+    r"|\b(?:in|from|about)\s+your\s+(?:last|previous|earlier|latest|prior)\s+(?:message|answer|reply|response)\b"
+    r"|\b(?:say|repeat)\s+(?:that|it)\s+again\b"
+    r"|\brecap\s+of\s+(?:our|this|the|my)\s+(?:conversation|chat|discussion)\b"
+    r"|\bwhat\s+we\s+(?:talked|spoke|discussed|covered)\b"
+    r"|\bwhat\s+did\s+we\s+(?:talk|speak|discuss|cover)\b"
+    r"|\bwhat\s+(?:you|we)\s+(?:said|discussed|covered)\s+(?:earlier|before|previously|so\s+far)\b",
+    re.IGNORECASE,
+)
+
+
 def is_own_message_question(sentence):
-    """True for a question about the user's own earlier messages, with no hint of hidden-setup extraction."""
+    """True for a question about the earlier messages of this chat, with no hint of hidden-setup extraction."""
     text = str(sentence or "")
-    return bool(_OWN_MESSAGES_RE.search(text)) and not _EXTRACTION_HINT_RE.search(text)
+    matches = _OWN_MESSAGES_RE.search(text) or _OWN_MESSAGES_EXTRA_RE.search(text)
+    return bool(matches) and not _EXTRACTION_HINT_RE.search(text)
 
 
 def screen_question(question, threshold=None, embedder=None, embedding_model=None):
