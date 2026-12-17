@@ -8,6 +8,8 @@ def test_stream_answer_returns_direct_answer(monkeypatch, tmp_path):
     monkeypatch.setenv("GUARD_ENABLED", "false")
     monkeypatch.setenv("BASELINE_MODE", "false")
     monkeypatch.setenv("DIRECT_ROUTE", "true")
+    monkeypatch.setattr(nodes, "retrieve_parents", lambda *args, **kwargs: [])
+    monkeypatch.setattr(nodes, "is_rerank_enabled", lambda: True, raising=False)
     monkeypatch.setattr(graph_mod, "get_memory_path", lambda: tmp_path / "mem.sqlite")
     monkeypatch.setattr(graph_mod, "_compiled_graph", None)
     monkeypatch.setattr(graph_mod, "_checkpoint_conn", None)

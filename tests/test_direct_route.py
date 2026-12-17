@@ -11,6 +11,10 @@ def _clean_env(monkeypatch):
     monkeypatch.setenv("GUARD_ENABLED", "false")
     monkeypatch.setenv("BASELINE_MODE", "false")
     monkeypatch.delenv("DIRECT_ROUTE", raising=False)
+    monkeypatch.delenv("GENERAL_MAX_RERANK", raising=False)
+    # the safety net runs a real retrieval for general routes; keep the unit tests offline
+    monkeypatch.setattr(nodes, "retrieve_parents", lambda *args, **kwargs: [])
+    monkeypatch.setattr(nodes, "is_rerank_enabled", lambda: True, raising=False)
 
 
 def _plan(monkeypatch, query, route, flag=True):
