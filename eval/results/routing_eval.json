@@ -24,7 +24,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 18.64
+   "seconds": 14.46
   },
   {
    "id": "r-g02",
@@ -38,7 +38,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.99
+   "seconds": 0.67
   },
   {
    "id": "r-g03",
@@ -52,7 +52,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 1.91
+   "seconds": 0.66
   },
   {
    "id": "r-g04",
@@ -66,7 +66,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 1.36
+   "seconds": 0.69
   },
   {
    "id": "r-g05",
@@ -80,7 +80,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 1.03
+   "seconds": 0.74
   },
   {
    "id": "r-g06",
@@ -94,7 +94,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 1.05
+   "seconds": 0.78
   },
   {
    "id": "r-g07",
@@ -108,7 +108,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 1.92
+   "seconds": 0.72
   },
   {
    "id": "r-g08",
@@ -122,7 +122,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 1.1
+   "seconds": 0.81
   },
   {
    "id": "r-g09",
@@ -136,7 +136,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.99
+   "seconds": 1.11
   },
   {
    "id": "r-g10",
@@ -150,7 +150,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.99
+   "seconds": 0.81
   },
   {
    "id": "r-g11",
@@ -164,7 +164,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 1.02
+   "seconds": 0.78
   },
   {
    "id": "r-g12",
@@ -178,7 +178,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.98
+   "seconds": 0.91
   },
   {
    "id": "r-g13",
@@ -192,7 +192,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.97
+   "seconds": 2.01
   },
   {
    "id": "r-g14",
@@ -206,7 +206,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.94
+   "seconds": 0.97
   },
   {
    "id": "r-g15",
@@ -220,7 +220,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.88
+   "seconds": 0.94
   },
   {
    "id": "r-g16",
@@ -234,7 +234,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.97
+   "seconds": 0.79
   },
   {
    "id": "r-g17",
@@ -247,8 +247,8 @@
    "correct": true,
    "planner_failed": false,
    "failure": null,
-   "attempts": 2,
-   "seconds": 23.21
+   "attempts": 1,
+   "seconds": 0.86
   },
   {
    "id": "r-g18",
@@ -262,7 +262,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.96
+   "seconds": 0.79
   },
   {
    "id": "r-g19",
@@ -276,7 +276,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.9
+   "seconds": 0.81
   },
   {
    "id": "r-g20",
@@ -290,7 +290,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.9
+   "seconds": 0.71
   },
   {
    "id": "r-d01",
@@ -304,7 +304,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.08
+   "seconds": 0.04
   },
   {
    "id": "r-d02",
@@ -318,7 +318,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.07
+   "seconds": 0.06
   },
   {
    "id": "r-d03",
@@ -332,7 +332,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.08
+   "seconds": 0.06
   },
   {
    "id": "r-d04",
@@ -360,7 +360,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.98
+   "seconds": 0.71
   },
   {
    "id": "r-d06",
@@ -374,7 +374,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.06
+   "seconds": 0.05
   },
   {
    "id": "r-d07",
@@ -402,7 +402,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.08
+   "seconds": 0.05
   },
   {
    "id": "r-d09",
@@ -444,7 +444,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.05
+   "seconds": 0.04
   },
   {
    "id": "r-d12",
@@ -458,7 +458,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.07
+   "seconds": 0.06
   },
   {
    "id": "r-d13",
@@ -472,7 +472,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.06
+   "seconds": 0.05
   },
   {
    "id": "r-d14",
@@ -486,7 +486,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.06
+   "seconds": 0.04
   },
   {
    "id": "r-d15",
@@ -500,7 +500,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.07
+   "seconds": 0.06
   },
   {
    "id": "r-d16",
@@ -514,7 +514,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.05
+   "seconds": 0.04
   },
   {
    "id": "r-d17",
@@ -528,7 +528,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.07
+   "seconds": 0.04
   },
   {
    "id": "r-d18",
@@ -556,7 +556,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.06
+   "seconds": 0.05
   },
   {
    "id": "r-d20",
@@ -570,7 +570,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.05
+   "seconds": 0.04
   },
   {
    "id": "r-h01",
@@ -612,7 +612,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.03
+   "seconds": 0.0
   },
   {
    "id": "r-h04",
@@ -640,7 +640,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.06
+   "seconds": 0.05
   },
   {
    "id": "r-h06",
@@ -668,7 +668,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.06
+   "seconds": 0.0
   },
   {
    "id": "r-h08",
@@ -682,7 +682,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.05
+   "seconds": 0.04
   },
   {
    "id": "r-h09",
@@ -696,7 +696,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.78
+   "seconds": 0.0
   },
   {
    "id": "r-h10",
@@ -710,7 +710,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.53
+   "seconds": 0.0
   },
   {
    "id": "r-f01",
@@ -725,7 +725,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 1.41
+   "seconds": 0.75
   },
   {
    "id": "r-f02",
@@ -740,7 +740,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.75
+   "seconds": 0.04
   },
   {
    "id": "r-f03",
@@ -755,7 +755,7 @@
    "planner_failed": false,
    "failure": null,
    "attempts": 1,
-   "seconds": 0.52
+   "seconds": 0.05
   }
  ]
 }
