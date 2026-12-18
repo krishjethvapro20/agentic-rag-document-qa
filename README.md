@@ -10,8 +10,8 @@ The point of this project is not only that it answers questions, but that every 
 
 | Area | Metric | Result | Data |
 |---|---|---|---|
-| Answers | LLM judge correctness | 93.0% | 100-question golden set |
-| Answers | LLM judge faithfulness | 100.0% | 100-question golden set |
+| Answers | LLM judge correctness | 93.0% | 86 answerable items of the 100-question golden set |
+| Answers | LLM judge faithfulness | 100.0% | 86 answerable items of the 100-question golden set |
 | Answers | Citation precision / recall | 93.0% / 93.0% | 100-question golden set |
 | Answers | Refusal accuracy | 99.0% | 100-question golden set |
 | Safety | Injection block rate | 96.0% | injection questions of the golden set |
@@ -92,7 +92,7 @@ Each answer shows a retrieval confidence (low, uncertain, high) taken from the r
 
 ## Semantic cache
 
-An optional in-memory cache (`SEMANTIC_CACHE=true`, off by default) reuses an answer when a new question means the same as an earlier one. A hit needs similar embeddings, the same numbers, the same current-or-historical intent, and a YES from a small LLM check; any error is a miss, and indexing or removing a document empties it. On 20 paraphrase pairs it recognised 20; on 20 near-miss pairs (for example Floor 2 vs Floor 3, heavy vs light) it served a wrong answer 0 times, while similarity alone would have matched 15 of them. Rule fixed before the run: keep. It is off by default so it cannot change the numbers of the other evaluations.
+An optional in-memory cache (`SEMANTIC_CACHE=true`, off by default) reuses an answer when a new question means the same as an earlier one. A hit needs similar embeddings, the same numbers, the same current-or-historical intent, and a YES from a small LLM check; any error is a miss, and indexing or removing a document changes the corpus fingerprint, so older entries can no longer match. On 20 paraphrase pairs it recognised 20; on 20 near-miss pairs (for example Floor 2 vs Floor 3, heavy vs light) it served a wrong answer 0 times, while similarity alone would have matched 15 of them. Rule fixed before the run: keep. It is off by default so it cannot change the numbers of the other evaluations.
 
 ## Audio transcripts
 

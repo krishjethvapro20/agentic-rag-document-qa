@@ -26,17 +26,25 @@ def index_corpus() -> None:
     from run_answer_eval import _index_order
 
     existing = get_indexed_docs()
-    if existing:
+    have = {str(d.get("source")) for d in existing}
+    manifest = json.loads((ROOT / "eval" / "corpus_manifest.json").read_text(encoding="utf-8"))
+    files = [ROOT / "eval" / "corpus" / e["file"] for e in _index_order(manifest)]
+    tables_dir = ROOT / "eval" / "corpus_tables"
+    if tables_dir.is_dir():
+        files += sorted(p for p in tables_dir.iterdir() if p.suffix.lower() in (".csv", ".xlsx", ".docx", ".pdf"))
+    todo = [p for p in files if p.name not in have]
+    if not todo:
         print(f"[deploy] corpus already indexed: {len(existing)} documents")
         return
+    if existing:
+        print(f"[deploy] partial corpus found ({len(existing)} of {len(files)}); indexing the missing {len(todo)} files")
     if not wait_for_embeddings(timeout=600.0):
         raise SystemExit("[deploy] the embedding model did not finish loading")
-    manifest = json.loads((ROOT / "eval" / "corpus_manifest.json").read_text(encoding="utf-8"))
-    for entry in _index_order(manifest):
-        result = index_document(str(ROOT / "eval" / "corpus" / entry["file"]))
-        print(f"[deploy] index {entry['file']}: {result.get('status')}")
+    for path in todo:
+        result = index_document(str(path))
+        print(f"[deploy] index {path.name}: {result.get('status')}")
         if result.get("status") != "success":
-            raise SystemExit(f"[deploy] indexing failed for {entry['file']}: {result}")
+            raise SystemExit(f"[deploy] indexing failed for {path.name}: {result}")
     print(f"[deploy] indexed {len(get_indexed_docs())} documents")
 
 

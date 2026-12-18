@@ -21,5 +21,5 @@ git add -A
 git -c user.name="$(git -C "$OLDPWD" config user.name)" -c user.email="$(git -C "$OLDPWD" config user.email)" \
     commit -q -m "Deploy $(git -C "$OLDPWD" rev-parse --short HEAD)"
 AUTH="$(printf '%s:%s' "$HF_USER" "$HF_TOKEN" | base64 -w0)"
-git -c http.extraHeader="Authorization: Basic $AUTH" push --force "https://huggingface.co/spaces/$HF_USER/$SPACE" main
+GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $AUTH" git push --force "https://huggingface.co/spaces/$HF_USER/$SPACE" main
 echo "pushed to https://huggingface.co/spaces/$HF_USER/$SPACE"
