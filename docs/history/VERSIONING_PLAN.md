@@ -1,3 +1,5 @@
+> **Historical snapshot.** This is the original design plan for document versioning, kept as a design record. The code is the source of truth; some details may have changed.
+
 # Document Versioning Plan for Agentic RAG
 
 > **Goal:** Make the Agentic RAG system version-aware so that outdated document versions never silently produce answers, while keeping historical versions auditable and retrievable when explicitly requested.
