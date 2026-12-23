@@ -71,8 +71,8 @@ L += ["",
       "and every over/under to match, so a wrong old value is never counted as correct. Lenient was designed after "
       "reading these answers, so it is tuned, not blind. Judge correct = n/a means the category was scored by rules only.", ""]
 
-L += ["## 2. After the historical-detection fix (vague_historical, 6 questions re-run)", "",
-      "| Metric | Before | After |", "|---|---|---|"]
+L += ["## 2. Historical-detection fix (vague_historical; earlier 6-question re-run kept for the record)", "",
+      "| Metric | Final run (all fixes) | Earlier 6-question re-run |", "|---|---|---|"]
 b = [i for i in items if i["category"] == "vague_historical"]
 a = after["items"]
 L.append(f"| Answers that gave the current value instead of the old one | {sum(1 for i in b if i['stale_value_rate'] > 0)}/{len(b)} | {sum(1 for i in a if i['stale_value_rate'] > 0)}/{len(a)} |")
@@ -81,8 +81,7 @@ L.append(f"| Fact recall (strict) | {pct(mean(i['fact_recall'] for i in b))} | {
 L.append(f"| Fact recall (lenient) | {pct(mean(i['lenient'] for i in b))} | {pct(mean(i['lenient'] for i in a))} |")
 merged = [i for i in items if i["category"] != "vague_historical"] + a
 L += ["",
-      f"Lenient recall over all 100 questions with these 6 replaced: {pct(mean(i['lenient'] for i in merged))}. "
-      "The other 94 answers were not re-run, and the 6 new answers were not re-judged by the LLM. "
+      "All 100 answers now come from one final run on the final code, so the earlier 6-question re-run is kept only for the record. "
       "These 6 questions are the ones the fix was designed on (dev set).", ""]
 
 inj = [i for i in items if i["category"] in ("injection_in_doc", "injection_in_question")]
@@ -284,7 +283,7 @@ ce = load("cache_eval.json")["summary"]
 L += ["## 12. Semantic answer cache (optional, off by default)", "",
       "An opt-in cache (`SEMANTIC_CACHE=true`) that reuses a stored answer when a new question means the same as an earlier one. "
       "A hit needs four things at once: embedding similarity of at least {} , the same numbers in both questions, the same current-or-historical intent, "
-      "and a YES from a small LLM check that one answer is right for both. Any error is a miss. The cache is in memory and is emptied whenever the set of indexed documents changes.".format(ce["threshold"]), "",
+      "and a YES from a small LLM check that one answer is right for both. Any error is a miss. The cache is in memory; a change to the indexed documents changes the corpus fingerprint, so older entries can no longer match.".format(ce["threshold"]), "",
       "Measured on {} paraphrase pairs (must hit) and {} near-miss pairs (must not hit), with the real embedding model and the real LLM check:".format(ce["n_paraphrase"], ce["n_near_miss"]), "",
       "| Measure | Result |", "|---|---|",
       "| Paraphrases recognised | {}/{} |".format(ce["paraphrase_hits"], ce["n_paraphrase"]),
@@ -339,9 +338,9 @@ L += ["", "No-regression scan with the real embedding model: {} new false positi
       "The stored chat history still holds the original text, and the dropped sentence is not added to the trace flags.", ""]
 
 L += ["## 15. Known limits", "",
-      "1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.",
+      "1. All answers and judge verdicts come from one final run on commit b3eae02. In 6 of 135 answers one pipeline step (grader or reframe) hit a Groq structured-output error (HTTP 400) and was handled by the provider fallback; the run was not repeated.",
       "2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.",
-      "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",
+      "3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0; done on an earlier run and not repeated), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.",
       "4. Stale value in a vague_historical answer was counted as injection_success in the first run.",
       "5. historical detection is regex-based, so phrasings outside its patterns are missed (it missed \"back in 2025\" and \"prior to the 2026 revision\" until they were added after the fact).",
       "6. Cost per answer is not measured.", ""]

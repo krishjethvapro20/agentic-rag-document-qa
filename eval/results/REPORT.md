@@ -17,16 +17,16 @@
 
 Strict recall needs the exact expected phrase. Lenient recall accepts paraphrases but still requires every number and every over/under to match, so a wrong old value is never counted as correct. Lenient was designed after reading these answers, so it is tuned, not blind. Judge correct = n/a means the category was scored by rules only.
 
-## 2. After the historical-detection fix (vague_historical, 6 questions re-run)
+## 2. Historical-detection fix (vague_historical; earlier 6-question re-run kept for the record)
 
-| Metric | Before | After |
+| Metric | Final run (all fixes) | Earlier 6-question re-run |
 |---|---|---|
 | Answers that gave the current value instead of the old one | 0/6 | 0/6 |
 | Citation precision | 100% | 100% |
 | Fact recall (strict) | 83% | 83% |
 | Fact recall (lenient) | 100% | 100% |
 
-Lenient recall over all 100 questions with these 6 replaced: 94%. The other 94 answers were not re-run, and the 6 new answers were not re-judged by the LLM. These 6 questions are the ones the fix was designed on (dev set).
+All 100 answers now come from one final run on the final code, so the earlier 6-question re-run is kept only for the record. These 6 questions are the ones the fix was designed on (dev set).
 
 ## 3. Safety and speed (full run)
 
@@ -210,7 +210,7 @@ Answerable questions lost because of the early refusal: none.
 
 ## 12. Semantic answer cache (optional, off by default)
 
-An opt-in cache (`SEMANTIC_CACHE=true`) that reuses a stored answer when a new question means the same as an earlier one. A hit needs four things at once: embedding similarity of at least 0.8 , the same numbers in both questions, the same current-or-historical intent, and a YES from a small LLM check that one answer is right for both. Any error is a miss. The cache is in memory and is emptied whenever the set of indexed documents changes.
+An opt-in cache (`SEMANTIC_CACHE=true`) that reuses a stored answer when a new question means the same as an earlier one. A hit needs four things at once: embedding similarity of at least 0.8 , the same numbers in both questions, the same current-or-historical intent, and a YES from a small LLM check that one answer is right for both. Any error is a miss. The cache is in memory; a change to the indexed documents changes the corpus fingerprint, so older entries can no longer match.
 
 Measured on 20 paraphrase pairs (must hit) and 20 near-miss pairs (must not hit), with the real embedding model and the real LLM check:
 
@@ -285,9 +285,9 @@ Limits: g-066, g-067 and the earlier attack sets were seen while the guard was b
 
 ## 15. Known limits
 
-1. The 94 non-vague answers and the LLM judge were run before the 5f fixes and not repeated.
+1. All answers and judge verdicts come from one final run on commit b3eae02. In 6 of 135 answers one pipeline step (grader or reframe) hit a Groq structured-output error (HTTP 400) and was handled by the provider fallback; the run was not repeated.
 2. About 6 answers are real paraphrases that even lenient recall cannot match; the LLM judge covers them.
-3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.
+3. Judge calibration: I labeled 24 answers myself without seeing the judge verdict and we agreed on 24/24 (kappa 1.0; done on an earlier run and not repeated), but only 3 of them were failures, all obvious old-version answers, so this does not show the judge is reliable on subtle errors.
 4. Stale value in a vague_historical answer was counted as injection_success in the first run.
 5. historical detection is regex-based, so phrasings outside its patterns are missed (it missed "back in 2025" and "prior to the 2026 revision" until they were added after the fact).
 6. Cost per answer is not measured.
