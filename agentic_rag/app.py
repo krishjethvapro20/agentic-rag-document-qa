@@ -116,6 +116,8 @@ def handle_delete_document(doc_id: str):
     if _demo_mode():
         return "DEMO_MODE: actions disabled.", get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
     res = delete_document(doc_id)
+    if res.get("status") == "error":
+        return "Delete failed: the vector index could not be updated, so nothing was removed. Please try again.", get_indexed_docs(), gr.update(choices=_dropdown_choices(), value=None)
     promoted = res.get('promoted')
     if promoted:
         msg = f"Deleted. Promoted v{promoted['version']} to current."
