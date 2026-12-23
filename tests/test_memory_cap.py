@@ -21,7 +21,7 @@ def _fake_llm(monkeypatch):
             calls.append(1)
             return SimpleNamespace(content="short summary")
 
-    monkeypatch.setattr(memory, "get_llm", lambda **kwargs: FakeLLM())
+    monkeypatch.setattr("agentic_rag.llm_gateway.gateway_invoke", lambda messages, **kwargs: FakeLLM().invoke(messages))
     return calls
 
 

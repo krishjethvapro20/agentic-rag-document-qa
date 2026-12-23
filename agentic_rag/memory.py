@@ -94,15 +94,16 @@ def summarize_check_node(state: AgentState) -> Dict[str, Any]:
             "OUTPUT: Provide an updated, consolidated summary in 2 to 4 sentences."
         )
 
-        llm = get_llm(model_type="fast", temperature=0.0, max_tokens=300)
+        from agentic_rag.llm_gateway import gateway_invoke
 
-        @llm_retry
-        def _invoke_summarizer():
-            return llm.invoke([HumanMessage(content=summary_prompt)])
-
-        # Count one logical call per node invocation (retries do not increment)
-        llm_tracker.increment("summarize_check_node")
-        response = _invoke_summarizer()
+        # Goes through the gateway: daily cap, per-query budget, cache, retries and provider fallback
+        response = gateway_invoke(
+            messages=[HumanMessage(content=summary_prompt)],
+            model_type="fast",
+            temperature=0.0,
+            max_tokens=300,
+            node_name="summarize_check_node",
+        )
         new_summary = response.content.strip()
 
         remove_operations = [
