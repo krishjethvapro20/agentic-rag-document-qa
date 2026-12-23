@@ -2,7 +2,6 @@ import logging
 import os
 import sqlite3
 import hashlib
-import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -63,7 +62,7 @@ def log_query(record: dict) -> None:
                    retrieval_mode, rerank, include_superseded, injection_flags_count, sufficient, refused, retried,
                    sources_count, error) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
-                    record.get("ts_utc", datetime.now(timezone.utc).isoformat()),
+                    record.get("ts_utc") or datetime.now(timezone.utc).isoformat(),
                     record.get("question_hash"),
                     qtext,
                     record.get("latency_ms"),

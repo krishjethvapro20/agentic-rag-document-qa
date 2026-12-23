@@ -20,7 +20,6 @@ from agentic_rag.config import (
     GROQ_MAIN_MODEL,
     GEMINI_FAST_MODEL,
     GEMINI_MAIN_MODEL,
-    LLM_PROVIDER,
     llm_tracker,
 )
 
@@ -79,8 +78,8 @@ def get_fallback_chain() -> List[str]:
 
 
 def get_cache_db_path() -> str:
-    data_dir = os.getenv("DATA_DIR", "data")
-    return os.path.join(data_dir, "llm_cache.sqlite")
+    from agentic_rag.config import get_data_dir
+    return os.path.join(str(get_data_dir()), "llm_cache.sqlite")
 
 
 # =====================================================================

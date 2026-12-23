@@ -25,7 +25,7 @@ GUARD_REFUSAL = "I can't share internal instructions, but I can answer questions
 _NUM = re.compile(r"\d+(?:[.,]\d+)*")
 _FOLLOWUP_START = re.compile(r"^\s*(and|also|then|what about|how about|it|its|they|those|these)\b", re.IGNORECASE)
 # lower-case only, so the department "IT" is not mistaken for the pronoun "it"
-_FOLLOWUP_WORDS = re.compile(r"\b(it|its|them|those|these|the same|above|earlier|previous answer|that one)\b")
+_FOLLOWUP_WORDS = re.compile(r"\b(it|its|them|those|these|the same|above|earlier|previous answer|that one|that number)\b")
 
 
 def is_enabled() -> bool:

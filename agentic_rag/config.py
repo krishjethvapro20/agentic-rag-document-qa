@@ -125,9 +125,6 @@ def is_metrics_enabled() -> bool:
 def is_metrics_store_question() -> bool:
     return os.getenv("METRICS_STORE_QUESTION", "false").lower() in ("true", "1", "yes")
 
-def is_injection_guard_enabled() -> bool:
-    return os.getenv("INJECTION_GUARD", "true").lower() in ("true", "1", "yes")
-
 # LLM Cache
 def is_llm_cache_enabled() -> bool:
     return os.getenv("LLM_CACHE", "true").lower() in ("true", "1", "yes")
@@ -156,8 +153,8 @@ GROQ_FAST_MODEL: str = os.getenv("GROQ_FAST_MODEL", "openai/gpt-oss-20b")
 GROQ_MAIN_MODEL: str = os.getenv("GROQ_MAIN_MODEL", "openai/gpt-oss-120b")
 EVAL_JUDGE_MODEL: str = os.getenv("EVAL_JUDGE_MODEL", "qwen/qwen3.8-27b")
 
-GEMINI_FAST_MODEL: str = os.getenv("GEMINI_FAST_MODEL", "gemini-2.5-flash")
-GEMINI_MAIN_MODEL: str = os.getenv("GEMINI_MAIN_MODEL", "gemini-2.5-flash")
+GEMINI_FAST_MODEL: str = os.getenv("GEMINI_FAST_MODEL", "gemini-3.5-flash-lite")
+GEMINI_MAIN_MODEL: str = os.getenv("GEMINI_MAIN_MODEL", "gemini-3.5-flash-lite")
 
 # Fallback chain
 def get_fallback_chain() -> list:
