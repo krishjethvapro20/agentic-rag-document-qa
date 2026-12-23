@@ -577,7 +577,8 @@ def delete_document(doc_id: str) -> Dict[str, Any]:
             wait=True,
         )
     except Exception as e:
-        logger.warning(f"Failed to delete Qdrant points for doc_id {doc_id}: {e}")
+        logger.error(f"Failed to delete Qdrant points for doc_id {doc_id}: {e}. Keeping the SQLite rows so no vectors are orphaned.")
+        return {"status": "error", "doc_id": doc_id, "error": "vector_delete_failed"}
 
     # Delete from SQLite (parents + documents)
     try:

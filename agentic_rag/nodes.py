@@ -1100,10 +1100,6 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
             node_name="generate_node",
         )
         answer_text = verify_citations(response.content.strip(), relevant_parents)
-        if is_pii_redaction_enabled():
-            answer_text, pii_counts = redact_pii(answer_text)
-            if sum(pii_counts.values()):
-                logger.info(f"[generate_node] PII redacted in answer: {pii_counts}")
         # Append version conflict note if any
         if version_conflicts:
             answer_text = f"{answer_text}\n\nNote: {len(version_conflicts)} version conflict(s) resolved (kept latest version per document family)."
@@ -1119,6 +1115,11 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
                     f"{answer_text}\n\n"
                     f"Note: Information about {missing_parts} could not be found in the uploaded documents."
                 )
+        # Redact last, so the appended notes (which repeat the user's words) are covered too
+        if is_pii_redaction_enabled():
+            answer_text, pii_counts = redact_pii(answer_text)
+            if sum(pii_counts.values()):
+                logger.info(f"[generate_node] PII redacted in answer: {pii_counts}")
     except Exception as e:
         logger.error(f"[generate_node] Generation failed: {e}", exc_info=True)
         answer_text = "An error occurred while generating the answer. Please try again."
