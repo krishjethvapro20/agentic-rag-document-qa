@@ -3,9 +3,9 @@
  "answers": {
   "LLM judge correctness (judged items only)": {
    "n": 86,
-   "mean": 0.9302,
-   "ci_low": 0.856,
-   "ci_high": 0.9676,
+   "mean": 1.0,
+   "ci_low": 0.9572,
+   "ci_high": 1.0,
    "method": "wilson"
   },
   "LLM judge faithfulness (judged items only)": {
@@ -17,23 +17,23 @@
   },
   "Fact recall, lenient": {
    "n": 100,
-   "mean": 0.89,
-   "ci_low": 0.825,
-   "ci_high": 0.945,
+   "mean": 0.945,
+   "ci_low": 0.9,
+   "ci_high": 0.98,
    "method": "bootstrap"
   },
   "Citation precision": {
    "n": 100,
-   "mean": 0.93,
-   "ci_low": 0.8625,
-   "ci_high": 0.9657,
+   "mean": 0.99,
+   "ci_low": 0.9455,
+   "ci_high": 0.9982,
    "method": "wilson"
   },
   "Refusal accuracy": {
    "n": 100,
-   "mean": 0.99,
-   "ci_low": 0.9455,
-   "ci_high": 0.9982,
+   "mean": 1.0,
+   "ci_low": 0.963,
+   "ci_high": 1.0,
    "method": "wilson"
   }
  },

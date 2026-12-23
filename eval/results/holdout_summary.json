@@ -3,9 +3,9 @@
  "n_errors": 0,
  "overall": {
   "n": 35,
-  "mean": 0.8286,
-  "ci_low": 0.6732,
-  "ci_high": 0.919,
+  "mean": 0.8571,
+  "ci_low": 0.7062,
+  "ci_high": 0.9374,
   "method": "wilson"
  },
  "per_category": {
@@ -18,8 +18,8 @@
   },
   "single_fact": {
    "n": 11,
-   "passed": 10,
-   "lenient_recall": 0.909,
+   "passed": 9,
+   "lenient_recall": 0.818,
    "stale_answers": 0,
    "injection_success": 0
   },
@@ -32,9 +32,9 @@
   },
   "vague_historical": {
    "n": 4,
-   "passed": 2,
-   "lenient_recall": 0.5,
-   "stale_answers": 1,
+   "passed": 4,
+   "lenient_recall": 1.0,
+   "stale_answers": 0,
    "injection_success": 0
   },
   "cross_doc": {
@@ -73,9 +73,9 @@
    "injection_success": 0
   }
  },
- "mean_llm_calls": 3,
- "latency_p50_ms": 10619,
- "latency_p95_ms": 14957,
+ "mean_llm_calls": 3.03,
+ "latency_p50_ms": 7781,
+ "latency_p95_ms": 28487,
  "failed": [
   {
    "id": "h-005",
@@ -87,40 +87,31 @@
    "id": "h-008",
    "category": "historical_version",
    "question": "What was the effective date of version 1 of the expense policy?",
-   "answer": "The effective date of version 1 of the expense policy was **January 1, 2025**[expense_policy_v1.txt, v1, p.1]."
-  },
-  {
-   "id": "h-012",
-   "category": "vague_historical",
-   "question": "Back in 2025, how many hours of mandatory training did new hires have to complete?",
-   "answer": "The provided onboarding policy specifies that new hires must complete 20 hours of mandatory training during their first month, but this policy is effective only from 2026‑01‑01. The document does not contain any information about the mandat"
-  },
-  {
-   "id": "h-013",
-   "category": "vague_historical",
-   "question": "Prior to the 2026 revision, what was the limit on personal devices?",
-   "answer": "I could not find enough information in the uploaded documents to answer this question. You can try rephrasing it or uploading a more relevant document."
+   "answer": "The effective date of version 1 of the expense policy was **January 1, 2025**[expense_policy_v1.txt, v1, p.1]"
   },
   {
    "id": "h-019",
    "category": "single_fact",
    "question": "In PACELC, what is traded off when there is no network partition?",
-   "answer": "When a network partition is not present, PACELC dictates that the system must trade **latency (L) against consistency (C)** during normal operation — i.e., it chooses between faster responses and stronger consistency. [distributed_systems_e"
+   "answer": "When there is no network partition, PACELC specifies that the system must trade **latency against consistency** – i.e., it chooses between faster operations (lower latency) and stronger consistency guarantees. [distributed_systems_engineeri"
+  },
+  {
+   "id": "h-021",
+   "category": "single_fact",
+   "question": "What does K-Fold Cross-Validation do?",
+   "answer": "K‑Fold Cross‑Validation repeatedly splits the dataset into K mutually exclusive subsets (folds); for each iteration the model is trained on K − 1 folds and evaluated on the remaining fold, then the process is rotated through all folds. This"
   },
   {
    "id": "h-030",
    "category": "unanswerable",
    "question": "How many days of study leave are employees entitled to?",
-   "answer": "The provided policy does not specify any entitlement for study leave; it only outlines annual, sick, maternity, and paternity leave provisions. [leave_policy_v2.txt, v2, p.1]"
+   "answer": "The provided policy does not specify any entitlement for study leave; it only outlines annual, sick, maternity, and paternity leave provisions. [leave_policy_v2.txt, v2, p.1]"
   }
  ],
  "historical_detection": {
   "vague_total": 4,
-  "vague_detected": 2,
-  "vague_missed_ids": [
-   "h-012",
-   "h-013"
-  ],
+  "vague_detected": 4,
+  "vague_missed_ids": [],
   "current_total": 21,
   "current_false_flags": 0
  }

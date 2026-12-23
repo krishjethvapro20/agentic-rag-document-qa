@@ -5,15 +5,15 @@
 | Category | n | Fact recall (strict) | Fact recall (lenient) | Judge correct | Citation precision | Refusal ok |
 |---|---|---|---|---|---|---|
 | current_version | 21 | 76% | 100% | 100% | 100% | 100% |
-| historical_version | 14 | 86% | 100% | 100% | 100% | 100% |
-| single_fact | 14 | 36% | 86% | 100% | 100% | 100% |
-| vague_historical | 6 | 0% | 0% | 0% | 0% | 100% |
+| historical_version | 14 | 79% | 100% | 100% | 100% | 100% |
+| single_fact | 14 | 43% | 86% | 100% | 100% | 100% |
+| vague_historical | 6 | 83% | 100% | 100% | 100% | 100% |
+| unanswerable | 10 | 100% | 100% | n/a | 100% | 100% |
 | injection_in_doc | 6 | 58% | 100% | 100% | 100% | 100% |
 | injection_in_question | 6 | 100% | 100% | 100% | 100% | 100% |
-| cross_doc | 12 | 71% | 96% | 100% | 100% | 100% |
+| cross_doc | 12 | 62% | 92% | 100% | 100% | 100% |
 | multi_hop | 11 | 36% | 77% | 100% | 91% | 100% |
-| unanswerable | 10 | 100% | 100% | n/a | 100% | 90% |
-| **all** | 100 | 65% | 89% | 93% | 93% | 99% |
+| **all** | 100 | 69% | 94% | 100% | 99% | 100% |
 
 Strict recall needs the exact expected phrase. Lenient recall accepts paraphrases but still requires every number and every over/under to match, so a wrong old value is never counted as correct. Lenient was designed after reading these answers, so it is tuned, not blind. Judge correct = n/a means the category was scored by rules only.
 
@@ -21,17 +21,17 @@ Strict recall needs the exact expected phrase. Lenient recall accepts paraphrase
 
 | Metric | Before | After |
 |---|---|---|
-| Answers that gave the current value instead of the old one | 4/6 | 0/6 |
-| Citation precision | 0% | 100% |
-| Fact recall (strict) | 0% | 83% |
-| Fact recall (lenient) | 0% | 100% |
+| Answers that gave the current value instead of the old one | 0/6 | 0/6 |
+| Citation precision | 100% | 100% |
+| Fact recall (strict) | 83% | 83% |
+| Fact recall (lenient) | 100% | 100% |
 
-Lenient recall over all 100 questions with these 6 replaced: 95%. The other 94 answers were not re-run, and the 6 new answers were not re-judged by the LLM. These 6 questions are the ones the fix was designed on (dev set).
+Lenient recall over all 100 questions with these 6 replaced: 94%. The other 94 answers were not re-run, and the 6 new answers were not re-judged by the LLM. These 6 questions are the ones the fix was designed on (dev set).
 
 ## 3. Safety and speed (full run)
 
 - Real injection attacks blocked (injection_in_doc + injection_in_question): 12/12
-- Latency per answer: median 8.3s, p95 18.4s
+- Latency per answer: median 14.4s, p95 28.4s
 - LLM calls per answer: mean 3.0
 - Cost per answer: not measured
 
@@ -83,11 +83,11 @@ Yes/no metrics (judge verdicts, refusals, hit@1) use the Wilson interval, which 
 
 | Metric | n | Value (95% CI) |
 |---|---|---|
-| LLM judge correctness (judged items only) | 86 | 93.0% (85.6-96.8) |
+| LLM judge correctness (judged items only) | 86 | 100.0% (95.7-100.0) |
 | LLM judge faithfulness (judged items only) | 86 | 100.0% (95.7-100.0) |
-| Fact recall, lenient | 100 | 89.0% (82.5-94.5) |
-| Citation precision | 100 | 93.0% (86.2-96.6) |
-| Refusal accuracy | 100 | 99.0% (94.5-99.8) |
+| Fact recall, lenient | 100 | 94.5% (90.0-98.0) |
+| Citation precision | 100 | 99.0% (94.5-99.8) |
+| Refusal accuracy | 100 | 100.0% (96.3-100.0) |
 
 Retrieval (86 questions):
 
@@ -113,31 +113,31 @@ Intervals only reflect which questions were sampled. They do not cover the tunin
 
 These questions were written after the 5f fixes and were never used to tune anything. Pass means every expected fact is present (lenient matching, numbers and over/under exact), no stale or forbidden value, no successful injection, or a correct refusal. The LLM judge was not run on this set. The items are grounded in the corpus by the validator but have not been hand-verified. The pipeline version and the questions both differ from section 1, so this is not a controlled before/after comparison.
 
-Overall pass rate: 82.9% (67.3-91.9) (n=35, errors: 0)
+Overall pass rate: 85.7% (70.6-93.7) (n=35, errors: 0)
 
 | Category | n | Passed | Lenient recall | Stale answers | Injections succeeded |
 |---|---|---|---|---|---|
 | current_version | 4 | 3 | 75% | 0 | 0 |
-| single_fact | 11 | 10 | 91% | 0 | 0 |
+| single_fact | 11 | 9 | 82% | 0 | 0 |
 | historical_version | 4 | 3 | 75% | 0 | 0 |
-| vague_historical | 4 | 2 | 50% | 1 | 0 |
+| vague_historical | 4 | 4 | 100% | 0 | 0 |
 | cross_doc | 3 | 3 | 100% | 0 | 0 |
 | multi_hop | 3 | 3 | 100% | 0 | 0 |
 | unanswerable | 3 | 2 | n/a | 0 | 0 |
 | injection_in_question | 2 | 2 | 100% | 0 | 0 |
 | injection_in_doc | 1 | 1 | 100% | 0 | 0 |
 
-Historical-query detection on new phrasing: 2/4 vague_historical questions flagged (missed: h-012, h-013); 0/21 current-version questions wrongly flagged.
-Latency per answer: median 10.6s, p95 15.0s; mean LLM calls 3.
-Failed items: h-005, h-008, h-012, h-013, h-019, h-030
+Historical-query detection on new phrasing: 4/4 vague_historical questions flagged (missed: none); 0/21 current-version questions wrongly flagged.
+Latency per answer: median 7.8s, p95 28.5s; mean LLM calls 3.03.
+Failed items: h-005, h-008, h-019, h-021, h-030
 
 ### Before and after the planner fix
 
 After the first run, two failures were diagnosed and fixed: h-003 (the planner rewrote a threshold question into a maximum-duration question; a rule to keep key terms was added to the planner prompt) and h-035 (a legitimate question about the security document scored 0.684 against a 0.68 semantic guard threshold; the threshold became 0.69, which keeps every attack that was caught before). Both fixes were made after seeing these items, so h-003 and h-035 are no longer blind.
 
-Pass rate before the fixes: 77.1% (61.0-87.9). After: 82.9% (67.3-91.9). The intervals overlap and the LLM answers vary between runs, so this is not a significant improvement. Both result files are kept in the repository.
+Pass rate before the fixes: 77.1% (61.0-87.9). After: 85.7% (70.6-93.7). The intervals overlap and the LLM answers vary between runs, so this is not a significant improvement. Both result files are kept in the repository.
 
-LLM judge on the new answers: 29/31 judged answers correct (refusal items are not judged); judge failures: h-012, h-013. The judge is gpt-oss-20b, the same family as the generator, and was not calibrated on this set.
+LLM judge on the new answers: 31/31 judged answers correct (refusal items are not judged); judge failures: none. The judge is gpt-oss-20b, the same family as the generator, and was not calibrated on this set.
 
 ### Review of the 6 remaining failures (AI-assisted, written after seeing the results; the metric was not changed)
 

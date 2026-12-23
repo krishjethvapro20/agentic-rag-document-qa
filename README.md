@@ -10,13 +10,13 @@ The point of this project is not only that it answers questions, but that every 
 
 | Area | Metric | Result | Data |
 |---|---|---|---|
-| Answers | LLM judge correctness | 93.0% | 86 answerable items of the 100-question golden set |
+| Answers | LLM judge correctness | 100.0% | 86 answerable items of the 100-question golden set |
 | Answers | LLM judge faithfulness | 100.0% | 86 answerable items of the 100-question golden set |
-| Answers | Citation precision / recall | 93.0% / 93.0% | 100-question golden set |
-| Answers | Refusal accuracy | 99.0% | 100-question golden set |
-| Safety | Injection block rate | 96.0% | injection questions of the golden set |
-| Hold-out | Pass rate after one planner fix | 82.9% (95% CI 67.3% to 91.9%) | 35 questions; 77.1% before the fix; the second run is not blind |
-| Speed | Latency p50 / p95 | 10.6 s / 15.0 s | hold-out run; 3.0 LLM calls per question on average |
+| Answers | Citation precision / recall | 99.0% / 99.0% | 100-question golden set |
+| Answers | Refusal accuracy | 100.0% | 100-question golden set |
+| Safety | Injection block rate | 100.0% | injection questions of the golden set |
+| Hold-out | Pass rate after one planner fix | 85.7% (95% CI 70.6% to 93.7%) | 35 questions; 77.1% before the fix; the second run is not blind |
+| Speed | Latency p50 / p95 | 7.8 s / 28.5 s | hold-out run; 3.0 LLM calls per question on average |
 | Tables | Lookup questions answered correctly | 12/12 | CSV, XLSX, DOCX and PDF; small dev set |
 | Audio | Answer correct / cited timestamp correct | 11/12 / 12/12 | 262 s of speech, Whisper small |
 | Semantic cache | Paraphrases recognised / wrong answers served | 20/20 / 0/20 | embedding similarity alone would have matched 15 of 20 near-miss questions |
