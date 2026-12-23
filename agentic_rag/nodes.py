@@ -154,7 +154,8 @@ def general_route_is_safe(query: str) -> bool:
         return False
     top = top_rerank(parents)
     if top is None:
-        return True
+        # No rerank score: safe only when nothing was retrieved at all
+        return not parents
     return top < general_max_rerank()
 
 
@@ -1121,12 +1122,15 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
         logger.error(f"[generate_node] Generation failed: {e}", exc_info=True)
         answer_text = "An error occurred while generating the answer. Please try again."
 
+    generation_failed = answer_text.startswith("An error occurred while generating the answer.")
+    if generation_failed:
+        sources_used = []
     from agentic_rag.trust import trust_from_parents
     trust = trust_from_parents(relevant_parents)
     logger.info(f"[generate_node] Answer generated ({len(answer_text)} chars) with {len(sources_used)} source(s).")
     return {
         "messages": [AIMessage(content=answer_text)],
-        "insufficient_context": False,
+        "insufficient_context": generation_failed,
         "llm_call_count": llm_tracker.get_count(),
         "sources_used": sources_used,
         "version_conflicts": version_conflicts,

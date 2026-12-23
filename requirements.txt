@@ -41,5 +41,3 @@ fpdf2==2.9.0
 faster-whisper==1.2.1
 gTTS==2.2.4
 av==15.1.0
-
-# Audio ingestion and test audio

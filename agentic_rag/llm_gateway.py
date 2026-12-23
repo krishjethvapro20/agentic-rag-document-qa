@@ -518,11 +518,11 @@ class FakeLLM(LLMProvider):
                 from agentic_rag.state import PlannerOutput
                 return PlannerOutput(standalone_query="test query", sub_queries=["test subquery"])
             elif "BatchGradeOutput" in schema_name:
-                from agentic_rag.state import BatchGradeOutput, GradeItem
-                return BatchGradeOutput(grades=[GradeItem(sub_query_id="sq_0", sufficient=True, relevant_chunk_ids=[], missing_info="None")])
+                from agentic_rag.state import BatchGradeOutput, SubQueryGrade
+                return BatchGradeOutput(grades=[SubQueryGrade(sub_query_id="sq_0", sufficient=True, relevant_chunk_ids=[], missing_info="None")])
             elif "BatchReframeOutput" in schema_name:
-                from agentic_rag.state import BatchReframeOutput, ReframeItem
-                return BatchReframeOutput(reframed_queries=[ReframeItem(sub_query_id="sq_0", reformulated_query="test query")])
+                from agentic_rag.state import BatchReframeOutput, ReframedQuery
+                return BatchReframeOutput(reframed_queries=[ReframedQuery(sub_query_id="sq_0", reformulated_query="test query")])
 
         # Default string response
         class FakeResponse:
