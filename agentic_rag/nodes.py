@@ -1050,6 +1050,7 @@ def generate_node(state: AgentState) -> Dict[str, Any]:
 
     context_str = "\n".join(context_blocks)
     if is_guard_enabled():
+        context_str = context_str.replace("</context>", "<\\/context>")  # a chunk must not close the context tag
         context_str = f"<context>\n{context_str}\n</context>"
 
     system_instruction = (

@@ -1,7 +1,7 @@
 """
 Document Ingestion & Hierarchical Chunking Module
 =================================================
-Loads documents (.pdf and .txt), executes hierarchical Parent-Child chunking,
+Loads documents (.pdf, .txt, tables and audio transcripts), executes hierarchical Parent-Child chunking,
 indexes child chunk vectors into Qdrant, and stores parent texts in SQLite.
 """
 

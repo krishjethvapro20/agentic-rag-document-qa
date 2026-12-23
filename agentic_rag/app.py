@@ -3,7 +3,7 @@ Gradio 6 Interactive Web Application
 =====================================
 Clean, professional UI featuring:
 - Header with title and subtitle
-- Left sidebar: file upload (.pdf, .txt), index button, live indexed registry, and New Chat
+- Left sidebar: file upload (documents, tables, audio), index button, live indexed registry, and New Chat
 - Main area: streaming chat, 3 example buttons, and collapsible "How I answered" trace
 - Native Gradio Accordion trace display below the chatbot for guaranteed rendering across all browsers
 - Real-time status indicators driven by the pipeline stream
@@ -71,7 +71,7 @@ def format_indexed_docs_markdown() -> str:
     try:
         docs = get_indexed_docs()
         if not docs:
-            return "*No documents indexed yet. Upload a PDF or TXT document to begin.*"
+            return "*No documents indexed yet. Upload a document or audio file to begin.*"
 
         lines = ["| Document | Family | Version | Status | Pages | Chunks |", "|---|---|---|---|---|---|"]
         for d in docs:
@@ -129,7 +129,7 @@ def handle_file_upload(files: List[Any]) -> Tuple[str, str]:
     if _demo_mode():
         return "DEMO_MODE: uploads disabled.", format_indexed_docs_markdown()
     if not files:
-        return "No files selected. Please upload PDF or TXT files.", format_indexed_docs_markdown()
+        return "No files selected. Please upload document or audio files.", format_indexed_docs_markdown()
 
     success_count = 0
     already_indexed = 0
@@ -284,7 +284,7 @@ def handle_user_message(
         history.append({"role": "user", "content": user_message})
         history.append({
             "role": "assistant",
-            "content": "**No documents indexed yet.** Please upload a PDF or TXT file using the sidebar before asking questions."
+            "content": "**No documents indexed yet.** Please upload a document or audio file using the sidebar before asking questions."
         })
         yield history, "", "No documents indexed", "No documents indexed yet."
         return
@@ -393,7 +393,7 @@ def create_demo() -> gr.Blocks:
                 with gr.Group():
                     gr.Markdown("### Upload and Index")
                     file_input = gr.File(
-                        label="Upload PDF or TXT Documents",
+                        label="Upload Documents or Audio",
                         file_count="multiple",
                         file_types=[".pdf", ".txt", ".csv", ".xlsx", ".docx", ".mp3", ".wav", ".m4a", ".flac", ".ogg"],
                         height=180,
