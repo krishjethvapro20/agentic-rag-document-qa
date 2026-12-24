@@ -2,33 +2,33 @@
  "summary": {
   "n": 130,
   "groups": {
-   "correct": 100,
-   "wrong": 17,
+   "correct": 106,
+   "wrong": 11,
    "refuse": 13
   },
   "auroc_answerable_vs_unanswerable": 0.942,
-  "auroc_correct_vs_wrong": 0.607,
+  "auroc_correct_vs_wrong": 0.445,
   "sweep": [
    {
     "threshold": -8.0,
     "dev": {
      "unanswerable_total": 10,
      "unanswerable_caught": 5,
-     "correct_total": 74,
+     "correct_total": 79,
      "correct_lost": 0,
      "wrong_below": 0
     },
     "holdout": {
      "unanswerable_total": 3,
      "unanswerable_caught": 1,
-     "correct_total": 26,
+     "correct_total": 27,
      "correct_lost": 0,
      "wrong_below": 0
     },
     "all": {
      "unanswerable_total": 13,
      "unanswerable_caught": 6,
-     "correct_total": 100,
+     "correct_total": 106,
      "correct_lost": 0,
      "wrong_below": 0
     }
@@ -38,21 +38,21 @@
     "dev": {
      "unanswerable_total": 10,
      "unanswerable_caught": 6,
-     "correct_total": 74,
+     "correct_total": 79,
      "correct_lost": 0,
      "wrong_below": 0
     },
     "holdout": {
      "unanswerable_total": 3,
      "unanswerable_caught": 2,
-     "correct_total": 26,
+     "correct_total": 27,
      "correct_lost": 1,
      "wrong_below": 0
     },
     "all": {
      "unanswerable_total": 13,
      "unanswerable_caught": 8,
-     "correct_total": 100,
+     "correct_total": 106,
      "correct_lost": 1,
      "wrong_below": 0
     }
@@ -62,21 +62,21 @@
     "dev": {
      "unanswerable_total": 10,
      "unanswerable_caught": 8,
-     "correct_total": 74,
+     "correct_total": 79,
      "correct_lost": 0,
      "wrong_below": 0
     },
     "holdout": {
      "unanswerable_total": 3,
      "unanswerable_caught": 2,
-     "correct_total": 26,
+     "correct_total": 27,
      "correct_lost": 1,
      "wrong_below": 0
     },
     "all": {
      "unanswerable_total": 13,
      "unanswerable_caught": 10,
-     "correct_total": 100,
+     "correct_total": 106,
      "correct_lost": 1,
      "wrong_below": 0
     }
@@ -86,21 +86,21 @@
     "dev": {
      "unanswerable_total": 10,
      "unanswerable_caught": 8,
-     "correct_total": 74,
+     "correct_total": 79,
      "correct_lost": 0,
      "wrong_below": 0
     },
     "holdout": {
      "unanswerable_total": 3,
      "unanswerable_caught": 2,
-     "correct_total": 26,
+     "correct_total": 27,
      "correct_lost": 2,
      "wrong_below": 0
     },
     "all": {
      "unanswerable_total": 13,
      "unanswerable_caught": 10,
-     "correct_total": 100,
+     "correct_total": 106,
      "correct_lost": 2,
      "wrong_below": 0
     }
@@ -110,23 +110,23 @@
     "dev": {
      "unanswerable_total": 10,
      "unanswerable_caught": 8,
-     "correct_total": 74,
-     "correct_lost": 0,
-     "wrong_below": 1
+     "correct_total": 79,
+     "correct_lost": 1,
+     "wrong_below": 0
     },
     "holdout": {
      "unanswerable_total": 3,
      "unanswerable_caught": 2,
-     "correct_total": 26,
+     "correct_total": 27,
      "correct_lost": 2,
      "wrong_below": 0
     },
     "all": {
      "unanswerable_total": 13,
      "unanswerable_caught": 10,
-     "correct_total": 100,
-     "correct_lost": 2,
-     "wrong_below": 1
+     "correct_total": 106,
+     "correct_lost": 3,
+     "wrong_below": 0
     }
    },
    {
@@ -134,21 +134,21 @@
     "dev": {
      "unanswerable_total": 10,
      "unanswerable_caught": 9,
-     "correct_total": 74,
+     "correct_total": 79,
      "correct_lost": 3,
      "wrong_below": 1
     },
     "holdout": {
      "unanswerable_total": 3,
      "unanswerable_caught": 2,
-     "correct_total": 26,
+     "correct_total": 27,
      "correct_lost": 3,
      "wrong_below": 0
     },
     "all": {
      "unanswerable_total": 13,
      "unanswerable_caught": 11,
-     "correct_total": 100,
+     "correct_total": 106,
      "correct_lost": 6,
      "wrong_below": 1
     }
@@ -158,23 +158,23 @@
     "dev": {
      "unanswerable_total": 10,
      "unanswerable_caught": 9,
-     "correct_total": 74,
-     "correct_lost": 6,
-     "wrong_below": 3
+     "correct_total": 79,
+     "correct_lost": 8,
+     "wrong_below": 1
     },
     "holdout": {
      "unanswerable_total": 3,
      "unanswerable_caught": 2,
-     "correct_total": 26,
-     "correct_lost": 5,
-     "wrong_below": 1
+     "correct_total": 27,
+     "correct_lost": 6,
+     "wrong_below": 0
     },
     "all": {
      "unanswerable_total": 13,
      "unanswerable_caught": 11,
-     "correct_total": 100,
-     "correct_lost": 11,
-     "wrong_below": 4
+     "correct_total": 106,
+     "correct_lost": 14,
+     "wrong_below": 1
     }
    }
   ],
@@ -185,13 +185,13 @@
     "refuse": 10
    },
    "uncertain": {
-    "correct": 10,
-    "wrong": 4,
+    "correct": 13,
+    "wrong": 1,
     "refuse": 1
    },
    "high": {
-    "correct": 89,
-    "wrong": 13,
+    "correct": 92,
+    "wrong": 10,
     "refuse": 2
    }
   }
@@ -473,42 +473,42 @@
   {
    "id": "g-040",
    "category": "vague_historical",
-   "group": "wrong",
+   "group": "correct",
    "dataset": "dev",
    "top_rerank": -1.823262333869934
   },
   {
    "id": "g-041",
    "category": "vague_historical",
-   "group": "wrong",
+   "group": "correct",
    "dataset": "dev",
    "top_rerank": 2.200782299041748
   },
   {
    "id": "g-042",
    "category": "vague_historical",
-   "group": "wrong",
+   "group": "correct",
    "dataset": "dev",
    "top_rerank": 3.7844295501708984
   },
   {
    "id": "g-043",
    "category": "vague_historical",
-   "group": "wrong",
+   "group": "correct",
    "dataset": "dev",
    "top_rerank": -3.522550106048584
   },
   {
    "id": "g-044",
    "category": "vague_historical",
-   "group": "wrong",
+   "group": "correct",
    "dataset": "dev",
    "top_rerank": 1.1418986320495605
   },
   {
    "id": "g-045",
    "category": "vague_historical",
-   "group": "wrong",
+   "group": "correct",
    "dataset": "dev",
    "top_rerank": -0.7823500633239746
   },
@@ -683,7 +683,7 @@
   {
    "id": "g-074",
    "category": "cross_doc",
-   "group": "correct",
+   "group": "wrong",
    "dataset": "dev",
    "top_rerank": -2.5956108570098877
   },
@@ -949,14 +949,14 @@
   {
    "id": "h-012",
    "category": "vague_historical",
-   "group": "wrong",
+   "group": "correct",
    "dataset": "holdout",
    "top_rerank": 7.831846714019775
   },
   {
    "id": "h-013",
    "category": "vague_historical",
-   "group": "wrong",
+   "group": "correct",
    "dataset": "holdout",
    "top_rerank": -0.0807986706495285
   },
@@ -1012,7 +1012,7 @@
   {
    "id": "h-021",
    "category": "single_fact",
-   "group": "correct",
+   "group": "wrong",
    "dataset": "holdout",
    "top_rerank": 7.9963297843933105
   },

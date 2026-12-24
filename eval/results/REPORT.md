@@ -177,17 +177,17 @@ Not covered: merged cells, tables that span pages, scanned PDFs, very large shee
 
 ## 11. Retrieval confidence and low-confidence refusal
 
-Every answer carries the top reranker score of the chunks it used, shown in the trace as low, uncertain or high retrieval confidence. This is a retrieval signal, not a correctness score: a study over 130 questions (no LLM calls) found that the top rerank score separates answerable from unanswerable questions well (AUROC 0.942), but barely separates correct from wrong answers (AUROC 0.607).
+Every answer carries the top reranker score of the chunks it used, shown in the trace as low, uncertain or high retrieval confidence. This is a retrieval signal, not a correctness score: a study over 130 questions (no LLM calls) found that the top rerank score separates answerable from unanswerable questions well (AUROC 0.942), but barely separates correct from wrong answers (AUROC 0.445).
 
 | Threshold (top rerank score below) | Unanswerable caught | Correct answers lost |
 |---|---|---|
-| -8.0 | 6/13 | 0/100 |
-| -6.0 | 8/13 | 1/100 |
-| -5.0 | 10/13 | 1/100 |
-| -4.0 | 10/13 | 2/100 |
-| -3.0 | 10/13 | 2/100 |
-| -2.0 | 11/13 | 6/100 |
-| 0.0 | 11/13 | 11/100 |
+| -8.0 | 6/13 | 0/106 |
+| -6.0 | 8/13 | 1/106 |
+| -5.0 | 10/13 | 1/106 |
+| -4.0 | 10/13 | 2/106 |
+| -3.0 | 10/13 | 3/106 |
+| -2.0 | 11/13 | 6/106 |
+| 0.0 | 11/13 | 14/106 |
 
 The threshold of -5 was picked from this same table, so it is tuned on these questions, not blind.
 

@@ -20,7 +20,7 @@ The point of this project is not only that it answers questions, but that every 
 | Tables | Lookup questions answered correctly | 12/12 | CSV, XLSX, DOCX and PDF; small dev set |
 | Audio | Answer correct / cited timestamp correct | 11/12 / 12/12 | 262 s of speech, Whisper small |
 | Semantic cache | Paraphrases recognised / wrong answers served | 20/20 / 0/20 | embedding similarity alone would have matched 15 of 20 near-miss questions |
-| Retrieval confidence | AUROC answerable vs unanswerable | 0.942 | 130 questions; correct vs wrong answers only 0.607 |
+| Retrieval confidence | AUROC answerable vs unanswerable | 0.942 | 130 questions; correct vs wrong answers only 0.445 |
 | Routing (dev) | Direct-route evaluation | 20/20 document questions kept on the document route; general recall 100.0%; history recall 80.0% | 53 questions, used to tune the prompt |
 | Routing (hold-out) | Direct-route evaluation | 15/15 document questions kept on the document route; general recall 93.3%; history recall 75.0% | 40 questions frozen before the prompt change; a guard fix was made after seeing it |
 
@@ -90,7 +90,7 @@ Final run (commit `b3eae02`, all 35 answers regenerated): pass rate 85.7% (95% C
 
 ## Retrieval confidence
 
-Each answer shows a retrieval confidence (low, uncertain, high) taken from the reranker score of the chunks it used. In a 130-question study the score separated answerable from unanswerable questions well (AUROC 0.942) but not correct from wrong answers (AUROC 0.607), so it is a retrieval signal, not a correctness score. An optional early refusal (`LOW_CONFIDENCE_REFUSAL`, threshold `TRUST_REFUSE_BELOW=-5`) skips the grader call when the retrieved text is far from the question: 9/13 unanswerable questions were refused early in the pipeline test, 2 previously correct answers got worse in that run, 0 of them because of the early refusal, and it is off by default because the rule I set before the run counts any loss. The threshold was chosen from the same questions it was measured on.
+Each answer shows a retrieval confidence (low, uncertain, high) taken from the reranker score of the chunks it used. In a 130-question study the score separated answerable from unanswerable questions well (AUROC 0.942) but not correct from wrong answers (AUROC 0.445), so it is a retrieval signal, not a correctness score. An optional early refusal (`LOW_CONFIDENCE_REFUSAL`, threshold `TRUST_REFUSE_BELOW=-5`) skips the grader call when the retrieved text is far from the question: 9/13 unanswerable questions were refused early in the pipeline test, 2 previously correct answers got worse in that run, 0 of them because of the early refusal, and it is off by default because the rule I set before the run counts any loss. The threshold was chosen from the same questions it was measured on.
 
 ## Semantic cache
 
