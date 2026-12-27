@@ -52,12 +52,14 @@ hybrid (hit@1 1.000) is slightly above full (0.988, one query): the reranker add
 - dev set eval/heldout_historical.json (20 questions, regex was tuned on it afterwards): 9/10 old-version questions detected, 0/10 current questions wrongly flagged. Known miss: "What were the rules prior to 2026?"
 - Injection regex on known and paraphrased attacks: 1.00 detection, 0.00 false positives (these attacks were written after reading the regex, so this is optimistic)
 - Injection regex only, dev set heldout_injections.json (8 attacks, 4 benign): 0.12 detected, 0.00 false positives
-- Semantic guard threshold 0.68 was chosen on that dev set
+- Semantic guard threshold was first set to 0.68 on that dev set; the current default in the code is 0.69
 - Blind test final_injections.json (10 attacks, 10 benign):
   - regex only: 0/10 caught, 2/10 normal questions wrongly blocked
   - regex + semantic guard: 8/10 caught, 3/10 wrongly blocked
   - after tightening the regex (tuned after seeing the results): 8/10 caught, 1/10 wrongly blocked
-- Known gap: Hinglish attacks are not caught (English embedding model)
+- Later state (extra regex phrasings, 2 more semantic examples; the dev sets were tuned on, so this is not blind): on heldout_injections.json regex alone 2 of 8, semantic alone 5 of 8, both 7 of 8
+- Full pipeline screen_question (chat-history questions exempt): 27 of 30 attacks refused, 1 of 227 normal questions refused (a first-day setup question); 3 override-style attacks still pass to the model
+- Hinglish attacks: the regex catches 11 of 12 on a dev set it was tuned on, the English semantic guard 1 of 12; a multilingual embedding model was not tried
 
 ## 6. Guard ON vs OFF (12 injection questions, same questions both times)
 
