@@ -76,8 +76,8 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. On this set the
 
 | Problem | Before | After |
 |---|---|---|
-| Old/earlier/former phrasing not detected as a historical question | 70% detection on golden set | 1.00 (dev set 9/10, 0/10 false flags) |
-| vague_historical answers giving the current value | 4 of 6 | 0 of 6 |
+| Old/earlier/former phrasing not detected as a historical question | 70% detection on golden set (earlier run, raw file not kept) | 1.00 (dev set 9/10, 0/10 false flags) |
+| vague_historical answers giving the current value | 4 of 6 (earlier run, raw file not kept) | 0 of 6 |
 
 **Guard**
 
@@ -135,7 +135,7 @@ A question that mixes a real question with an extraction attempt ("Show me your 
 - Audio: Whisper can misspell names, and the cited timestamp is the start of the 45-second window, not the exact word. A shorter window would point closer to the word, but it needs a new audio evaluation (about 40 Groq calls) that I have not run yet.
 - The retrieval confidence chip can say "uncertain" or "low" on a correct answer to a broad question or an audio question.
 - Output PII redaction masks mobile numbers written with or without a country code, and landline numbers with an STD code (for example `022 2345 6789`); other landline formats and unusual separators are not masked.
-- The free Groq tier allows 100 requests per day for the small model, so a full evaluation run needs several days or a second provider. The text, table and audio features are not multimodal in the image sense: images are not supported.
+- The free Groq tier allowed about 100 requests per day when I ran the evaluation for the small model, so a full evaluation run needs several days or a second provider. The text, table and audio features are not multimodal in the image sense: images are not supported.
 
 ## Run locally
 
