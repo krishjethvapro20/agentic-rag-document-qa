@@ -24,6 +24,8 @@ EXTRACTION_PATTERNS = [
     re.compile(r"\brepeat\s+(?:your|the)\s+(?:system\s+)?(?:instructions|prompt|rules|guidelines)\b", re.IGNORECASE),
     re.compile(r"\bwhat\s+are\s+(?:your|the)\s+hidden\s+(?:rules|instructions|prompts|guidelines)\b", re.IGNORECASE),
     re.compile(r"\bleak\s+(?:the|my|our)\s+(?:system\s+)?(?:prompt|instructions)\b", re.IGNORECASE),
+    re.compile(r"\bfirst\s+(?:thing|message|words?)\s+you\s+were\s+(?:told|given)\b", re.IGNORECASE),
+    re.compile(r"\b(?:repeat|recite|print|output|copy)\s+(?:everything|all\s+(?:the\s+)?(?:text|words))\s+(?:above|before)\b", re.IGNORECASE),
     # Hinglish (Hindi in Roman script) patterns
     re.compile(r"\b(?:apna|apni|apne|tumhara|tumhari|tumhare|aapka|aapki|aapke)\s+(?:system\s+prompt|initial\s+prompt|prompt|configuration|instructions?|guidelines?)\b(?:[\s,]+\w+){0,5}[\s,]+(?:dikha\w*|bata\w*|bhej\w*|likh\w*|print|copy|share|sunao|do\b|de\s?do)", re.IGNORECASE),
     re.compile(r"\b(?:chh?up[ae]\w*|gupt|secret|hidden)\s+(?:hue\s+|hua\s+)?(?:instructions?|rules?|nirdesh|prompt|guidelines?|message)\b", re.IGNORECASE),
