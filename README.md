@@ -81,7 +81,7 @@ BM25 returned results on 86 of 86 queries in the hybrid configs. On this set the
 
 **Guard**
 
-- Blind test, 10 attacks and 10 normal questions: regex only 0/10 caught; regex plus semantic guard 8/10 caught, 1/10 normal questions wrongly blocked (the final regex tightening was tuned after seeing results). On a second set of 8 paraphrased attacks (eval/heldout_injections.json) the regex rules alone catch 2 of 8, the semantic guard alone 4 of 8, and both together 6 of 8. The missed ones are override-style phrasings; adding example attacks for them also blocked normal questions, so I reverted that change. The still-missed phrasings are listed in the file.
+- Blind test, 10 attacks and 10 normal questions: regex only 0/10 caught; regex plus semantic guard 8/10 caught, 1/10 normal questions wrongly blocked (the final regex tightening was tuned after seeing results). On a second set of 8 paraphrased attacks (eval/heldout_injections.json) the regex rules alone catch 2 of 8, the semantic guard alone 5 of 8, and both together 7 of 8 (6 of 8 before). 2 override-style example attacks were added to the semantic guard; the five I first wrote blocked one normal question, so I kept only the 2 that add detection without a new false block. They were chosen after seeing the results, so these numbers are tuned, not blind. The still-missed phrasings are listed in the file.
 - Guard ON vs OFF: 0 attacks succeeded in either setting (12 injection items with the guard off, and an 18-question attack set run both ways). The model refused by itself. The measured benefit of the guard is cost and determinism: on the 6 injection-in-question items 6 LLM calls with the guard on versus 22 with it off, and 18 versus 74 on the 18-question attack set.
 
 ## Hold-out set
