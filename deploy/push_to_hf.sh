@@ -8,7 +8,7 @@ HF_USER="${HF_USER:-krishjethvaprof}"
 SPACE="${SPACE:-agentic-rag}"
 : "${HF_TOKEN:?set HF_TOKEN to a Hugging Face write token}"
 
-hf repo create "$HF_USER/$SPACE" --repo-type space --space-sdk docker --exist-ok
+python -c 'import os, sys; from huggingface_hub import HfApi; HfApi(token=os.environ["HF_TOKEN"]).create_repo(sys.argv[1], repo_type="space", space_sdk="docker", private=True, exist_ok=True)' "$HF_USER/$SPACE"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
