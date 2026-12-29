@@ -45,7 +45,7 @@ Which code each number comes from: the answers, the LLM judge and the hold-out r
 - **Conversation routing:** optional (`DIRECT_ROUTE=true`): questions about the chat itself are answered from the conversation, common-knowledge questions are answered without searching the documents and are labelled as not coming from them.
 - **Conversation memory:** long chats are summarized and the oldest messages are dropped when the window is still full.
 
-Detailed node-by-node description of the pipeline: [docs/architecture.md](docs/architecture.md). Measured results and honest limits are in this README.
+Detailed node-by-node description of the pipeline: [docs/architecture.md](docs/architecture.md). Measured results and honest limits are in this README. Design decisions with the evidence behind each: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Evaluation results
 
